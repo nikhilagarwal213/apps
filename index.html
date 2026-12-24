@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living Blob and Kaleido Chime</title>
+<meta name="description" content="Two apps that move to music. Download them for Windows, Android, iPhone and iPad.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Living Blob and Kaleido Chime">
+<meta property="og:description" content="Two apps that move to music. Download them for Windows, Android, iPhone and iPad.">
+<meta property="og:url" content="https://nikhilagarwal213.github.io/apps/">
+<meta property="og:image" content="https://nikhilagarwal213.github.io/apps/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff5ccf">
+<link rel="icon" href="img/living-blob.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/living-blob.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Hanken+Grotesk:wght@500..800&family=Nunito:wght@600..900&family=Tilt+Prism:XROT,YROT@-45..45,-45..45&display=swap">
+<style>
+:root { color-scheme: light; --pink: #ff5ccf; --deep: #e92fb2; --rim: #b3128a; --pale: #fff0fb; --slab: #fff; --ink: #2b0726; --hot: #b80f86; --night: #07060f; --cut: 9vw; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--pale); color: var(--ink); font: 600 17px/1.55 Nunito, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ol, figure { margin: 0; padding: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #1f6bff; outline-offset: 3px; }
+.kal :focus-visible { outline-color: #5cdbff; }
+
+/* the poster: a jelly world and a mirror world, cut by one slanted line */
+.poster { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--pink); }
+.bar { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: calc(14px + env(safe-area-inset-top, 0px)) max(4vw, 20px) 0; }
+.bar h1 { font: 800 17px/1.3 Nunito, "Segoe UI", system-ui, sans-serif; }
+.bar a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; color: #fff; text-underline-offset: 4px; }
+.app { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: max(580px, min(100svh, 940px)); padding: 84px max(4vw, 20px) 44px; touch-action: pan-y; }
+.app canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.blob canvas { width: calc(100% + var(--cut) * 0.5); }
+.app h2 { font: 400 clamp(46px, 6.5vw, 96px)/1 "Bagel Fat One", "Segoe UI Black", system-ui, sans-serif; letter-spacing: -0.01em; }
+.app .say { max-width: 25em; margin-top: 12px; font-size: clamp(17px, 1.45vw, 20px); line-height: 1.45; font-weight: 700; text-wrap: pretty; }
+.kal { margin-left: calc(var(--cut) * -0.5); padding-left: calc(var(--cut) + 24px); background: var(--night); color: #f6f3ff; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); font-family: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; }
+.kal h2 { font: 400 clamp(44px, 5.7vw, 86px)/1.08 "Tilt Prism", "Segoe UI Black", system-ui, sans-serif; font-variation-settings: "XROT" -18, "YROT" 14; background: linear-gradient(90deg, #ff5a5f, #ffb938, #4df08f, #3fc1ff, #b067ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kal .say { font-weight: 600; }
+
+.get { display: inline-flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 28px 14px 20px; border-radius: 999px; background: #fff; box-shadow: inset 0 -7px 0 #ffc9ef, 0 7px 0 var(--rim); font: 400 22px/1.15 "Bagel Fat One", "Segoe UI Black", system-ui, sans-serif; text-decoration: none; transition: translate 0.12s, box-shadow 0.12s; }
+.get svg { flex: none; width: 30px; height: 30px; }
+.get small { display: block; margin-top: 2px; font: 700 14px/1.3 Nunito, "Segoe UI", system-ui, sans-serif; }
+.get:hover { translate: 0 -2px; box-shadow: inset 0 -7px 0 #ffc9ef, 0 9px 0 var(--rim); }
+.get:active { translate: 0 5px; box-shadow: inset 0 -7px 0 #ffc9ef, 0 2px 0 var(--rim); }
+.kal .get { --c: 16px; border-radius: 0; padding: 12px 34px 12px 26px; color: #2a0620; box-shadow: none; background: linear-gradient(112deg, #ffc4ea 0 11%, #ff5cc6 11.3% 71%, #e244aa 71.3%); font: 800 20px/1.2 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
+.kal .get small { font: 700 14px/1.3 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; }
+.kal .get:focus-visible { outline: 0; background: #fff; }
+.also { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; font-size: 16px; font-weight: 800; }
+.also a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(43 7 38 / 0.14); text-decoration: none; }
+.also a:hover { background: rgb(43 7 38 / 0.24); }
+.kal .also a { border-radius: 0; background: rgb(255 255 255 / 0.13); clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px); }
+.kal .also a:hover { background: rgb(255 255 255 / 0.24); }
+.key { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 16px; }
+.key svg { flex: none; width: 22px; height: 22px; }
+
+/* how to install */
+.band { padding: clamp(44px, 6vw, 88px) max(4vw, 20px, calc((100vw - 1240px) / 2)); }
+.band > h2 { font: 400 clamp(36px, 4.6vw, 58px)/1.05 "Bagel Fat One", "Segoe UI Black", system-ui, sans-serif; }
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 28px; }
+.tabs button { min-height: 56px; padding: 6px 26px 10px; border: 0; border-radius: 999px; background: #ffd6f3; color: var(--ink); font: 400 20px/1.2 "Bagel Fat One", "Segoe UI Black", system-ui, sans-serif; cursor: pointer; }
+.tabs button:hover { background: #ffc3ec; }
+.tabs [aria-selected="true"], .tabs [aria-selected="true"]:hover { background: var(--pink); box-shadow: inset 0 3px 0 #ff9fe2, 0 6px 0 var(--rim); }
+.lead { max-width: 44em; margin-bottom: 22px; font-size: 19px; font-weight: 700; }
+.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; max-width: 860px; }
+.files a { display: flex; align-items: center; gap: 16px; padding: 14px 18px 18px 16px; border-radius: 26px; background: var(--slab); box-shadow: inset 0 -5px 0 #f7cfe9; text-decoration: none; line-height: 1.3; }
+.files a:hover { background: #fff8fd; box-shadow: inset 0 -5px 0 var(--pink); }
+.files img { width: 60px; height: 60px; flex: none; }
+.files b { display: block; font-size: 19px; font-weight: 800; }
+.files span { display: block; font-size: 15px; }
+.files svg { width: 30px; height: 30px; margin-left: auto; flex: none; color: var(--hot); }
+.steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr)); gap: 26px 30px; margin-top: 38px; }
+.steps li { counter-increment: s; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 58px; height: 54px; padding-bottom: 5px; border-radius: 54% 46% 58% 42% / 52% 58% 42% 48%; background: var(--pink); box-shadow: inset 0 -6px 0 var(--deep), inset 7px 7px 0 -3px #ffa8e5; font: 400 27px/1 "Bagel Fat One", "Segoe UI Black", system-ui, sans-serif; }
+.steps li:nth-child(even)::before { border-radius: 44% 56% 42% 58% / 58% 46% 54% 42%; }
+.steps b { display: block; margin: 14px 0 4px; font-size: 19px; font-weight: 800; line-height: 1.3; }
+.steps a, .note a { color: var(--hot); font-weight: 800; text-underline-offset: 3px; }
+.note { max-width: 52em; margin-top: 30px; }
+.js .panel[hidden] { display: none; }
+.panel + .panel { margin-top: 60px; }
+.js .panel + .panel { margin-top: 0; }
+
+/* the passkey */
+.lock { display: flex; align-items: center; gap: clamp(18px, 3vw, 40px); margin-top: 48px; padding: clamp(22px, 3vw, 36px) clamp(22px, 4vw, 48px); background: linear-gradient(112deg, #2a1552 0 26%, #160c30 26.2% 78%, #0d0820 78.2%); color: #f6f3ff; clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 26px, 100% calc(100% - 26px), calc(100% - 26px) 100%, 26px 100%, 0 calc(100% - 26px), 0 26px); font-family: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; }
+.lock img { width: clamp(64px, 9vw, 104px); flex: none; }
+.lock h3 { font: 800 clamp(21px, 2.3vw, 28px)/1.2 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; }
+.lock p { margin-top: 6px; max-width: 40em; }
+
+/* pictures */
+.look { display: grid; grid-template-columns: 1fr 1fr; background: var(--night); }
+.look figure { position: relative; display: grid; align-content: start; gap: 26px; padding: clamp(40px, 5vw, 76px) max(4vw, 20px) clamp(36px, 4vw, 56px); background: var(--deep); }
+.look figure + figure { background: #120b28; color: #f6f3ff; font-family: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; }
+.pair { position: relative; padding: 0 13% 7% 0; }
+.pair .wide { width: 100%; border-radius: 14px; border: 7px solid #1a0a1d; }
+.pair .tall { position: absolute; right: 0; bottom: 0; width: 27%; border-radius: 9% / 4.4%; border: 5px solid #1a0a1d; outline: 2px solid rgb(255 255 255 / 0.35); }
+.look figcaption { max-width: 34em; font-weight: 700; }
+
+footer { padding: 34px max(4vw, 20px, calc((100vw - 1240px) / 2)) calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: #ffe3f6; font-size: 16px; }
+footer summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 800; }
+footer dl { display: grid; gap: 10px; margin: 8px 0 0; font-size: 14px; }
+footer dd { margin: 0; font-family: Consolas, ui-monospace, monospace; overflow-wrap: anywhere; font-weight: 400; }
+
+@media (max-width: 760px) {
+  .poster, .look { grid-template-columns: 1fr; }
+  .bar h1, .bar a { font-size: 15px; }
+  .blob canvas { width: 100%; }
+  .bar a { color: var(--ink); }
+  .app { min-height: max(690px, min(100svh, 820px)); padding: 72px 20px 40px; }
+  .blob { padding-bottom: calc(40px + 5vw); }
+  .kal { margin: -10vw 0 0; padding: calc(10vw + 26px) 20px 44px; clip-path: polygon(0 10vw, 100% 0, 100% 100%, 0 100%); }
+  .app h2 { font-size: clamp(46px, 15vw, 78px); }
+  .kal h2 { font-size: clamp(40px, 14.4vw, 84px); }
+  .get { width: 100%; }
+  .tabs button { flex: 1 1 auto; padding-inline: 18px; font-size: 18px; }
+  .lock { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .get { transition: none; } }
+</style>
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 30 30"><path d="M15 3v15M8 12l7 7 7-7M4 22v2a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="key" viewBox="0 0 22 22"><path d="M12.4 9.6 20 2m-3.4 3.4 2.9 2.9M12.9 9.1l2.6 2.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.6" cy="14.4" r="5.2" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+</svg>
+<main>
+<section class="poster">
+  <div class="bar"><h1>Two apps that move to music</h1><a href="#install">How to install</a></div>
+
+  <article class="app blob">
+    <canvas id="jelly" role="img" aria-label="A blue jelly creature with a friendly face, drifting among bubbles"></canvas>
+    <div>
+      <h2>Living Blob</h2>
+      <p class="say">A jelly creature with moods. Poke it, fling it, play it a song and watch it dance.</p>
+    </div>
+    <div>
+      <a class="get" data-app="blob" href="files/Living-Blob-setup.exe" download><svg aria-hidden="true"><use href="#down"/></svg><span><span class="for">Download for Windows</span><small>2.6 MB, Windows 10 and 11</small></span></a>
+      <nav class="also" aria-label="Living Blob for other devices"><span>Also for</span><a data-sys="windows" href="files/Living-Blob-setup.exe" download>Windows</a><a data-sys="android" href="files/Living-Blob.apk" download>Android</a><a data-sys="iphone" href="#install">iPhone and iPad</a></nav>
+    </div>
+  </article>
+
+  <article class="app kal">
+    <canvas id="prism" role="img" aria-label="A turning kaleidoscope of coloured glass"></canvas>
+    <div>
+      <h2>Kaleido Chime</h2>
+      <p class="say">Draw, and mirrors turn it into a kaleidoscope that moves to your music.</p>
+    </div>
+    <div>
+      <a class="get" data-app="kaleido" href="files/Kaleido-Chime-setup.exe" download><svg aria-hidden="true"><use href="#down"/></svg><span><span class="for">Download for Windows</span><small>2.3 MB, Windows 10 and 11</small></span></a>
+      <nav class="also" aria-label="Kaleido Chime for other devices"><span>Also for</span><a data-sys="windows" href="files/Kaleido-Chime-setup.exe" download>Windows</a><a data-sys="android" href="files/Kaleido-Chime.apk" download>Android</a><a data-sys="iphone" href="#install">iPhone and iPad</a></nav>
+      <p class="key"><svg aria-hidden="true"><use href="#key"/></svg>Opens only with a passkey</p>
+    </div>
+  </article>
+</section>
+
+<section class="band" id="install">
+  <h2>How to install</h2>
+  <div class="tabs" role="tablist" aria-label="Your device">
+    <button type="button" role="tab" id="t-windows" aria-controls="p-windows" aria-selected="true">Windows</button>
+    <button type="button" role="tab" id="t-android" aria-controls="p-android" aria-selected="false">Android</button>
+    <button type="button" role="tab" id="t-iphone" aria-controls="p-iphone" aria-selected="false">iPhone and iPad</button>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-windows" aria-labelledby="t-windows">
+    <div class="files">
+      <a href="files/Living-Blob-setup.exe" download><img src="img/living-blob.svg" alt="" width="60" height="60"><span><b>Living Blob</b>for Windows, 2.6 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Kaleido-Chime-setup.exe" download><img src="img/kaleido-chime.svg" alt="" width="60" height="60"><span><b>Kaleido Chime</b>for Windows, 2.3 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Download the app</b>If your browser warns about the file, choose Keep.</li>
+      <li><b>Open the file</b>If Windows shows a blue warning, click More info, then Run anyway.</li>
+      <li><b>Click through the installer</b>The app opens at the end and stays in your Start menu.</li>
+    </ol>
+    <p class="note">For Windows 10 and 11. Windows warns because these apps do not have a paid certificate.</p>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-android" aria-labelledby="t-android">
+    <div class="files">
+      <a href="files/Living-Blob.apk" download><img src="img/living-blob.svg" alt="" width="60" height="60"><span><b>Living Blob</b>for Android, 21 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Kaleido-Chime.apk" download><img src="img/kaleido-chime.svg" alt="" width="60" height="60"><span><b>Kaleido Chime</b>for Android, 19 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Open this page on your phone</b>Download the app there. If the browser warns about the file, download it anyway.</li>
+      <li><b>Open the file</b>It is in your notifications and in your Downloads folder.</li>
+      <li><b>Allow it once</b>Android asks whether your browser may install apps. Switch that on and go back.</li>
+      <li><b>Tap Install, then Open</b>If Play Protect offers to scan the app, let it.</li>
+    </ol>
+    <p class="note">For Android 7 and newer. In Brazil, Indonesia, Singapore and Thailand, Android wants extra steps for apps whose maker is not verified by Google. <a href="https://android-developers.googleblog.com/2026/03/android-developer-verification.html">Google explains them here</a>. This version has run on simulated phones so far.</p>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone">
+    <p class="lead">Apple does not let an iPhone install apps from a website, so this takes a computer and a cable.</p>
+    <div class="files">
+      <a href="files/Living-Blob.ipa" download><img src="img/living-blob.svg" alt="" width="60" height="60"><span><b>Living Blob</b>for iPhone and iPad, 2.5 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Kaleido-Chime.ipa" download><img src="img/kaleido-chime.svg" alt="" width="60" height="60"><span><b>Kaleido Chime</b>for iPhone and iPad, 2.2 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Prepare the computer</b>Download the app and <a href="https://sideloadly.io">Sideloadly</a>, the tool that puts it on your iPhone. On Windows it also needs iTunes and iCloud from Apple's website, not from the Microsoft Store.</li>
+      <li><b>Connect the iPhone</b>Use a cable, tap Trust, and drop the app file into Sideloadly.</li>
+      <li><b>Sign in and press Start</b>Sideloadly asks for an Apple account. It is made by someone else, so a second account just for this is the careful choice.</li>
+      <li><b>Trust the app</b>On the iPhone, open Settings, General, VPN &amp; Device Management. Tap the account and trust it.</li>
+      <li><b>Turn on Developer Mode</b>It is in Settings, Privacy &amp; Security. The iPhone restarts once.</li>
+    </ol>
+    <p class="note">For iOS 15 and newer. With a free Apple account the app works for 7 days, then repeat steps 2 and 3. This version has run on simulated iPhones so far.</p>
+  </div>
+
+  <aside class="lock"><img src="img/kaleido-chime.svg" alt="" width="104" height="104"><div><h3>Kaleido Chime needs a passkey</h3><p>It asks for one every time it opens. Get yours from the person who sent you this page.</p></div></aside>
+</section>
+
+<section class="look" aria-label="Pictures">
+  <figure><div class="pair"><img class="wide" src="img/blob-windows.jpg" alt="Living Blob on Windows: a happy blue blob among bubbles" width="1200" height="780" loading="lazy"><img class="tall" src="img/blob-phone.jpg" alt="Living Blob on a phone, with a button to add a song" width="585" height="1266" loading="lazy"></div><figcaption>Living Blob on Windows and on a phone. It changes its mood, its colours and its shape.</figcaption></figure>
+  <figure><div class="pair"><img class="wide" src="img/kaleido-windows.jpg" alt="Kaleido Chime on Windows: a glass crystal above the field for the passkey" width="1200" height="780" loading="lazy"><img class="tall" src="img/kaleido-phone.jpg" alt="Kaleido Chime on a phone, asking for the passkey" width="540" height="1200" loading="lazy"></div><figcaption>Kaleido Chime's lock screen on Windows and on a phone.</figcaption></figure>
+</section>
+</main>
+
+<footer>
+  <p>Version 1.1.3, made with Tauri.</p>
+  <details><summary>Check that a file arrived unchanged (SHA-256)</summary><dl><div><dt>Living-Blob-setup.exe</dt><dd>6cad56955e7cbdc06a4afd3e704addfde42c6bb34673a7a7ba2365000b344f4a</dd></div><div><dt>Living-Blob.apk</dt><dd>991ecdbb721bf9453ed2ced27478c48ed3384ce1f4fcb5dc75c22dc8629079cb</dd></div><div><dt>Living-Blob.ipa</dt><dd>a86674cd3ea3bccd550c90047b39a9e0cacdd4f7d8ed6061bc2bbcf7cf3fb3ef</dd></div><div><dt>Kaleido-Chime-setup.exe</dt><dd>1f03ba9d39098f7f23d88ca482141b8a7ac53c8b39d93a39f1eea787d7a15478</dd></div><div><dt>Kaleido-Chime.apk</dt><dd>91fc980a1980ef4ebf901ea7368f7cd95c6136e38436fa6ee47badc0ca580783</dd></div><div><dt>Kaleido-Chime.ipa</dt><dd>584720454e4a15bafe356150be9639f20e01212ac33a0317f7475b22413d3b75</dd></div></dl></details>
+</footer>
+
+<script>
+{
+const TAU = Math.PI * 2, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* which device is this? */
+const ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const sys = apple ? "iphone" : /Android/.test(ua) ? "android" : "windows";
+const FILES = {"blob": {"windows": {"url": "files/Living-Blob-setup.exe", "size": "2.6 MB"}, "android": {"url": "files/Living-Blob.apk", "size": "21 MB"}, "iphone": {"url": "files/Living-Blob.ipa", "size": "2.5 MB"}}, "kaleido": {"windows": {"url": "files/Kaleido-Chime-setup.exe", "size": "2.3 MB"}, "android": {"url": "files/Kaleido-Chime.apk", "size": "19 MB"}, "iphone": {"url": "files/Kaleido-Chime.ipa", "size": "2.2 MB"}}};
+const pick = s => { for (const b of $$(".tabs button")) { const on = b.id === "t-" + s; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#p-" + b.id.slice(2)).hidden = !on; } };
+for (const a of $$(".get")) {
+  const f = FILES[a.dataset.app][sys], small = $("small", a);
+  if (sys === "iphone") { a.href = "#install"; a.removeAttribute("download"); $(".for", a).textContent = "Get it on your " + (/iPhone|iPod/.test(ua) ? "iPhone" : "iPad"); small.textContent = "Needs a computer once"; }
+  else if (sys === "android") { a.href = f.url; $(".for", a).textContent = "Download for Android"; small.textContent = f.size + ", Android 7 and newer"; }
+}
+for (const a of $$(".also a")) { if (a.dataset.sys === sys) a.hidden = true, a.style.display = "none"; if (a.dataset.sys === "iphone") a.addEventListener("click", () => pick("iphone")); }
+const tabs = $$(".tabs button");
+tabs.forEach((b, i) => { b.addEventListener("click", () => pick(b.id.slice(2))); b.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n.id.slice(2)); n.focus(); }); });
+pick(sys);
+
+/* runs a drawing while it is on screen, at the display's own rate */
+const stage = (cv, draw) => {
+  const box = cv.parentElement, [, said, take] = box.children, c = cv.getContext("2d"), p = { x: 0, y: 0, near: 0, on: false, hit: null }; let w = 0, h = 0, seen = false, raf = 0, last = 0, t = 3;
+  const tick = now => { raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; t += dt; draw(c, w, h, t, dt, p); p.hit = null; go(); };
+  const go = () => { if (seen && !calm && !raf && !document.hidden) raf = requestAnimationFrame(tick); };
+  const size = new ResizeObserver(() => { const q = Math.min(devicePixelRatio || 1, 2); w = cv.clientWidth; h = cv.clientHeight; const r = box.getBoundingClientRect(), a = said.getBoundingClientRect().bottom - r.top, b = take.getBoundingClientRect().top - r.top; p.mid = box.clientWidth / 2; p.room = Math.max(110, b - a); p.y0 = (a + b) / 2; cv.width = Math.round(w * q); cv.height = Math.round(h * q); c.setTransform(q, 0, 0, q, 0, 0); draw(c, w, h, t, 0, p); });
+  const eye = new IntersectionObserver(e => { seen = e[0].isIntersecting; last = 0; go(); });
+  for (const x of [cv, said, take]) size.observe(x); eye.observe(cv); document.addEventListener("visibilitychange", () => { last = 0; go(); });
+  const at = e => { const r = cv.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; };
+  cv.parentElement.addEventListener("pointermove", e => { at(e); p.on = true; }); cv.parentElement.addEventListener("pointerleave", () => { p.on = false; });
+  cv.addEventListener("pointerdown", e => { at(e); p.on = true; p.hit = { x: p.x, y: p.y }; });
+};
+
+/* the jelly */
+const orb = (a, b, d) => { const n = 180, m = n / 2, r = m * 0.92, s = document.createElement("canvas"); s.width = s.height = n; const g = s.getContext("2d"), q = g.createRadialGradient(m - r * 0.3, m - r * 0.35, r * 0.05, m, m, r); q.addColorStop(0, a); q.addColorStop(0.6, b); q.addColorStop(1, d); g.fillStyle = q; g.beginPath(); g.arc(m, m, r, 0, TAU); g.fill(); g.save(); g.clip(); g.fillStyle = "rgb(255 255 255 / 0.3)"; g.beginPath(); g.rect(0, 0, n, n); g.arc(m - r * 0.1, m - r * 0.14, r, 0, TAU); g.fill("evenodd"); g.restore(); g.fillStyle = "rgb(255 255 255 / 0.9)"; g.translate(m - r * 0.4, m - r * 0.48); g.rotate(-0.6); g.beginPath(); g.ellipse(0, 0, r * 0.24, r * 0.12, 0, 0, TAU); g.fill(); return s; };
+const ORBS = [orb("#d9fbff", "#59d3ff", "#2a86f5"), orb("#f8ebff", "#cf9dff", "#a566ff"), orb("#fff3c9", "#ffc94d", "#ff9130"), orb("#ffffff", "#ffb4e9", "#f45ac6")];
+const AIR = Array.from({ length: 13 }, (_, i) => ({ x: (i * 0.381 + 0.08) % 1, y: (i * 0.618 + 0.13) % 1, r: 0.045 + 0.13 * ((i * 0.47 + 0.2) % 1) ** 2.2, k: i % 4, ph: i * 1.7, pop: 0 }));
+const J = { x: 0, y: 0, vx: 0, vy: 0, q: 0, qv: 0, ex: 0, ey: 0, blink: 2, joy: 0 };
+stage($("#jelly"), (c, w, h, t, dt, p) => {
+  const m = p.mid, R = Math.min(m * 0.66, p.room * 0.435), top = p.y0 - p.room * 0.03, X = m + J.x, Y = top + J.y + Math.sin(t * 1.3) * R * 0.035;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = "#ff7bd9"; c.beginPath(); c.arc(m, top - R * 0.05, R * 1.72, 0, TAU); c.fill(); // light behind it
+  c.fillStyle = "#f646c0"; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * 0.79); c.bezierCurveTo(w * 0.22, h * 0.72, w * 0.36, h * 0.83, w * 0.6, h * 0.785); c.bezierCurveTo(w * 0.78, h * 0.75, w * 0.9, h * 0.78, w, h * 0.74); c.lineTo(w, h); c.fill();
+  c.fillStyle = "#d92aa4"; c.beginPath(); c.ellipse(m + J.x * 0.8, top + R * 1.24, R * (0.86 - J.y / R * 0.2), R * 0.1, 0, 0, TAU); c.fill(); // its shadow on the ground
+  const bubble = b => { const r = b.r * Math.min(w, h) * 0.62, y = ((b.y - t * (0.012 + b.r * 0.12)) % 1 + 1) % 1, x = b.x * w + Math.sin(t * 0.6 + b.ph) * 14, yy = y * (h + 2 * r) - r; if (p.hit && Math.hypot(p.hit.x - x, p.hit.y - yy) < r + 6) b.pop = 1; if (b.pop > 0) { b.pop -= dt * 2.6; if (b.pop <= 0) { b.y += y; b.x = (b.x + 0.37) % 1; } else { c.strokeStyle = `rgb(255 255 255 / ${b.pop})`; c.lineWidth = 3; c.beginPath(); c.arc(x, yy, r * (1.7 - b.pop * 0.7), 0, TAU); c.stroke(); return; } } c.drawImage(ORBS[b.k], x - r, yy - r, r * 2, r * 2); };
+  for (const b of AIR) if (b.r < 0.1) bubble(b);
+
+  /* it leans towards the pointer and wobbles when poked */
+  const dx = p.x - X, dy = p.y - Y, d = Math.hypot(dx, dy) || 1, pull = p.on ? Math.min(1, d / (R * 2)) * R * 0.16 : 0;
+  J.vx += ((p.on ? dx / d * pull : 0) - J.x) * 60 * dt - J.vx * 6 * dt; J.vy += ((p.on ? dy / d * pull : 0) - J.y) * 60 * dt - J.vy * 6 * dt; J.x += J.vx * dt; J.y += J.vy * dt;
+  if (p.hit && Math.hypot(p.hit.x - X, p.hit.y - Y) < R * 1.15) { J.qv += 7; J.vx -= dx / d * R * 3; J.vy -= dy / d * R * 3; J.joy = 1.8; }
+  J.qv += (-J.q * 130 - J.qv * 5) * dt; J.q += J.qv * dt; J.joy = Math.max(0, J.joy - dt); J.blink -= dt; if (J.blink < -0.14) J.blink = 2.2 + (t * 7919 % 1) * 3;
+  J.ex += ((p.on ? dx / d * Math.min(1, d / R) : Math.sin(t * 0.5) * 0.4) - J.ex) * Math.min(1, dt * 9); J.ey += ((p.on ? dy / d * Math.min(1, d / R) : Math.sin(t * 0.37) * 0.25) - J.ey) * Math.min(1, dt * 9);
+
+  const body = (ox, oy, k) => { const n = 132; for (let i = 0; i < n; i++) { const a = i / n * TAU, r = R * k * (1 + 0.075 * Math.sin(3 * a + t * 1.1) + 0.045 * Math.sin(2 * a - t * 0.8) + 0.03 * Math.sin(5 * a + t * 1.5) + J.q * 0.16 * Math.sin(4 * a + t * 6)); const x = X + ox + Math.cos(a) * r * (1.06 + J.q * 0.22), y = Y + oy + Math.sin(a) * r * (0.97 - J.q * 0.22); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); };
+  const g = c.createRadialGradient(X + R * 0.22, Y + R * 0.24, R * 0.06, X, Y, R * 1.18); g.addColorStop(0, "#a9f5ff"); g.addColorStop(0.38, "#41c4ff"); g.addColorStop(0.75, "#2a74f7"); g.addColorStop(1, "#4530d8");
+  c.lineJoin = "round"; c.beginPath(); body(0, 0, 1); c.fillStyle = g; c.fill();
+  c.save(); c.clip(); c.beginPath(); body(-R * 0.07, -R * 0.075, 0.985); c.rect(X - R * 3, Y - R * 3, R * 6, R * 6); c.fillStyle = "rgb(150 238 255 / 0.5)"; c.fill("evenodd"); c.beginPath(); body(-R * 0.13, -R * 0.14, 0.985); c.rect(X - R * 3, Y - R * 3, R * 6, R * 6); c.fillStyle = "rgb(120 214 255 / 0.28)"; c.fill("evenodd");
+  for (const [bx, by, br] of [[0.6, -0.1, 0.055], [0.52, 0.08, 0.028], [-0.62, 0.36, 0.06], [-0.48, 0.5, 0.026], [0.2, 0.66, 0.035]]) { c.fillStyle = "rgb(210 250 255 / 0.4)"; c.beginPath(); c.arc(X + bx * R, Y + by * R + Math.sin(t * 1.4 + bx * 9) * R * 0.03, br * R, 0, TAU); c.fill(); }
+  c.restore(); c.beginPath(); body(0, 0, 1); c.strokeStyle = "#cbf8ff"; c.lineWidth = Math.max(2.5, R * 0.028); c.stroke();
+  c.fillStyle = "rgb(255 255 255 / 0.88)"; c.save(); c.translate(X - R * 0.42, Y - R * 0.5); c.rotate(-0.55); c.beginPath(); c.ellipse(0, 0, R * 0.2, R * 0.095, 0, 0, TAU); c.fill(); c.restore(); c.beginPath(); c.arc(X - R * 0.13, Y - R * 0.7, R * 0.04, 0, TAU); c.fill();
+
+  const fx = X + J.ex * R * 0.13, fy = Y + J.ey * R * 0.1, shut = J.blink < 0 ? 0.1 : 1, happy = J.joy > 0 || (p.on && d < R * 1.3); c.fillStyle = "#1f1244";
+  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(fx + s * R * 0.32, fy - R * 0.02, R * 0.105, R * 0.145 * shut, 0, 0, TAU); c.fill(); if (shut === 1) { c.fillStyle = "#fff"; c.beginPath(); c.arc(fx + s * R * 0.32 - R * 0.03 + J.ex * R * 0.03, fy - R * 0.075 + J.ey * R * 0.03, R * 0.036, 0, TAU); c.fill(); c.fillStyle = "#1f1244"; } }
+  if (happy) { c.beginPath(); c.moveTo(fx - R * 0.17, fy + R * 0.24); c.quadraticCurveTo(fx, fy + R * 0.3, fx + R * 0.17, fy + R * 0.24); c.bezierCurveTo(fx + R * 0.14, fy + R * 0.52, fx - R * 0.14, fy + R * 0.52, fx - R * 0.17, fy + R * 0.24); c.fill(); c.save(); c.clip(); c.fillStyle = "#ff5a8c"; c.beginPath(); c.ellipse(fx, fy + R * 0.48, R * 0.1, R * 0.08, 0, 0, TAU); c.fill(); c.restore(); }
+  else { c.strokeStyle = "#1f1244"; c.lineWidth = R * 0.045; c.lineCap = "round"; c.beginPath(); c.moveTo(fx - R * 0.13, fy + R * 0.27); c.quadraticCurveTo(fx, fy + R * 0.36, fx + R * 0.13, fy + R * 0.27); c.stroke(); }
+  for (const b of AIR) if (b.r >= 0.1) bubble(b);
+});
+
+/* the mirrors: one slice of glass, shown twelve times */
+const GLASS = [[255, 185, 56], [255, 106, 69], [255, 63, 127], [214, 59, 216], [143, 77, 255], [63, 123, 255], [54, 201, 255], [77, 240, 160]];
+const LV = [0, 0.2, 0.42, 0.66, 0.92, 1.55, 2.4, 3.6], K = { turn: 0, tv: 0.05, shift: 0, sv: 0 };
+stage($("#prism"), (c, w, h, t, dt, p) => {
+  const u = Math.min(w * 0.44, p.room * 0.51), X = w < 520 ? w * 0.5 : w * 0.54, Y = p.y0, a = TAU / 12, far = Math.hypot(w, h);
+  if (p.hit) { K.tv = 1.7; K.sv = 2.4; } K.tv += (0.06 + (p.on ? (p.x / w - 0.5) * 0.3 : 0) - K.tv) * Math.min(1, dt * 1.6); K.sv += (0.12 - K.sv) * Math.min(1, dt * 1.6); K.turn += K.tv * dt; K.shift += K.sv * dt;
+  c.fillStyle = "#07060f"; c.fillRect(0, 0, w, h);
+  const tint = (i, l, al) => { const f = ((i + K.shift) % 8 + 8) % 8, n = Math.floor(f), m = f - n, A = GLASS[n], B = GLASS[(n + 1) % 8]; return `rgb(${[0, 1, 2].map(j => { const v = A[j] + (B[j] - A[j]) * m; return Math.round(l > 0 ? v + (255 - v) * l : v * (1 + l)); }).join(" ")} / ${al})`; };
+  const pt = (i, s) => { const r = LV[i] * u * (i ? 1 + 0.12 * Math.sin(t * 0.55 + i * 1.9 + s * 2.4) : 0), z = s * a; return [Math.cos(z) * r, Math.sin(z) * r]; };
+  const tri = (P, Q, S, col, al) => { const m = [(P[0] + Q[0] + S[0]) / 3, (P[1] + Q[1] + S[1]) / 3]; [[P, Q, 0.42], [Q, S, 0], [S, P, -0.32]].forEach(([I, O, l]) => { c.fillStyle = tint(col, l, al); c.beginPath(); c.moveTo(...I); c.lineTo(...O); c.lineTo(...m); c.fill(); }); };
+  c.save(); c.translate(X, Y); c.rotate(K.turn);
+  for (let k = 0; k < 12; k++) {
+    c.save(); c.rotate((k >> 1) * 2 * a); if (k & 1) c.scale(1, -1);
+    c.beginPath(); c.moveTo(-1, -0.6); c.lineTo(far, -0.6); c.lineTo(Math.cos(a) * far, Math.sin(a) * far + 0.8); c.closePath(); c.clip();
+    for (let j = 0; j < 2; j++) { const z = a * (0.3 + 0.42 * j + 0.13 * Math.sin(t * 0.4 + j * 2)), g = c.createRadialGradient(0, 0, u * 0.8, 0, 0, u * 3.1); g.addColorStop(0, tint((k >> 1) * 1.33 + j * 2, 0, 0.62)); g.addColorStop(1, tint((k >> 1) * 1.33 + j * 2, 0, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(z - 0.035) * far, Math.sin(z - 0.035) * far); c.lineTo(Math.cos(z + 0.045) * far, Math.sin(z + 0.045) * far); c.fill(); }
+    for (let i = LV.length - 2; i >= 0; i--) { const al = i < 4 ? 0.95 : 0.13 - (i - 4) * 0.035, A = pt(i, 0), B = pt(i, 1), C = pt(i + 1, 0), D = pt(i + 1, 1); if (i % 2) { tri(A, C, D, i * 1.7, al); if (i) tri(A, D, B, i * 1.7 + 1.1, al); } else { tri(B, D, C, i * 1.7, al); if (i) tri(B, C, A, i * 1.7 + 1.1, al); }
+      c.strokeStyle = `rgb(255 255 255 / ${i < 4 ? 0.8 : 0.09})`; c.lineWidth = i < 4 ? 1.6 : 1; c.beginPath(); c.moveTo(...C); c.lineTo(...D); if (i % 2) { c.moveTo(...A); c.lineTo(...D); } else { c.moveTo(...B); c.lineTo(...C); } c.stroke(); }
+    c.restore();
+  }
+  c.restore();
+});
+}
+</script>
+</body>
+</html>
