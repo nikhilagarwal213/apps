@@ -82,6 +82,8 @@ a { color: inherit; }
 .steps b { display: block; margin: 14px 0 4px; font-size: 19px; font-weight: 800; line-height: 1.3; }
 .steps a, .note a { color: var(--hot); font-weight: 800; text-underline-offset: 3px; }
 .note { max-width: 52em; margin-top: 30px; }
+.panel h3 { margin-bottom: 6px; font: 400 clamp(25px, 2.7vw, 34px)/1.15 "Bagel Fat One", "Segoe UI Black", system-ui, sans-serif; text-wrap: balance; }
+.steps + h3 { margin-top: 64px; }
 .js .panel[hidden] { display: none; }
 .panel + .panel { margin-top: 60px; }
 .js .panel + .panel { margin-top: 0; }
@@ -127,6 +129,7 @@ footer dd { margin: 0; font-family: Consolas, ui-monospace, monospace; overflow-
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="down" viewBox="0 0 30 30"><path d="M15 3v15M8 12l7 7 7-7M4 22v2a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="play" viewBox="0 0 30 30"><path d="M9 5.6v18.8c0 1.3 1.4 2 2.4 1.3l14.2-9.4c.9-.6.9-2 0-2.6L11.4 4.3C10.4 3.6 9 4.3 9 5.6z" fill="currentColor"/></symbol>
   <symbol id="key" viewBox="0 0 22 22"><path d="M12.4 9.6 20 2m-3.4 3.4 2.9 2.9M12.9 9.1l2.6 2.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.6" cy="14.4" r="5.2" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
 </svg>
 <main>
@@ -195,10 +198,23 @@ footer dd { margin: 0; font-family: Consolas, ui-monospace, monospace; overflow-
   </div>
 
   <div class="panel" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone">
-    <p class="lead">Apple does not let an iPhone install apps from a website, so this takes a computer and a cable.</p>
+    <h3>Living Blob opens right in Safari</h3>
+    <p class="lead">There is nothing to install, and you don't need a computer.</p>
     <div class="files">
-      <a href="files/Living-Blob.ipa" download><img src="img/living-blob.svg" alt="" width="60" height="60"><span><b>Living Blob</b>for iPhone and iPad, 2.5 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="living-blob/"><img src="img/living-blob.svg" alt="" width="60" height="60"><span><b>Living Blob</b>Play it now, in Safari</span><svg aria-hidden="true"><use href="#play"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Open Living Blob</b>Tap it above, on your iPhone or iPad. To keep it, go on with step 2.</li>
+      <li><b>Tap the menu button</b>It is beside the address. Then tap Share.</li>
+      <li><b>Tap Add to Home Screen</b>Scroll down to find it, then tap Add.</li>
+      <li><b>Open it like an app</b>It fills the screen and also works without internet.</li>
+    </ol>
+
+    <h3>Kaleido Chime needs a computer</h3>
+    <p class="lead">Apple does not let an iPhone install apps from a website, so this takes a computer and a cable. Living Blob can be installed the same way.</p>
+    <div class="files">
       <a href="files/Kaleido-Chime.ipa" download><img src="img/kaleido-chime.svg" alt="" width="60" height="60"><span><b>Kaleido Chime</b>for iPhone and iPad, 2.2 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Living-Blob.ipa" download><img src="img/living-blob.svg" alt="" width="60" height="60"><span><b>Living Blob</b>for iPhone and iPad, 2.5 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
     </div>
     <ol class="steps">
       <li><b>Prepare the computer</b>Download the app and <a href="https://sideloadly.io">Sideloadly</a>, the tool that puts it on your iPhone. On Windows it also needs iTunes and iCloud from Apple's website, not from the Microsoft Store.</li>
@@ -207,7 +223,7 @@ footer dd { margin: 0; font-family: Consolas, ui-monospace, monospace; overflow-
       <li><b>Trust the app</b>On the iPhone, open Settings, General, VPN &amp; Device Management. Tap the account and trust it.</li>
       <li><b>Turn on Developer Mode</b>It is in Settings, Privacy &amp; Security. The iPhone restarts once.</li>
     </ol>
-    <p class="note">For iOS 15 and newer. With a free Apple account the app works for 7 days, then repeat steps 2 and 3. This version has run on simulated iPhones so far.</p>
+    <p class="note">For iOS 15 and newer. With a free Apple account the app works for 7 days, then repeat steps 2 and 3. Both apps have run on simulated iPhones so far.</p>
   </div>
 
   <aside class="lock"><img src="img/kaleido-chime.svg" alt="" width="104" height="104"><div><h3>Kaleido Chime needs a passkey</h3><p>It asks for one every time it opens. Get yours from the person who sent you this page.</p></div></aside>
@@ -235,7 +251,8 @@ const FILES = {"blob": {"windows": {"url": "files/Living-Blob-setup.exe", "size"
 const pick = s => { for (const b of $$(".tabs button")) { const on = b.id === "t-" + s; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#p-" + b.id.slice(2)).hidden = !on; } };
 for (const a of $$(".get")) {
   const f = FILES[a.dataset.app][sys], small = $("small", a);
-  if (sys === "iphone") { a.href = "#install"; a.removeAttribute("download"); $(".for", a).textContent = "Get it on your " + (/iPhone|iPod/.test(ua) ? "iPhone" : "iPad"); small.textContent = "Needs a computer once"; }
+  if (sys === "iphone" && a.dataset.app === "blob") { a.href = "living-blob/"; a.removeAttribute("download"); $("use", a).setAttribute("href", "#play"); $(".for", a).textContent = "Play it now"; small.textContent = "Opens in Safari, nothing to install"; }
+  else if (sys === "iphone") { a.href = "#install"; a.removeAttribute("download"); $(".for", a).textContent = "Get it on your " + (/iPhone|iPod/.test(ua) ? "iPhone" : "iPad"); small.textContent = "Needs a computer"; }
   else if (sys === "android") { a.href = f.url; $(".for", a).textContent = "Download for Android"; small.textContent = f.size + ", Android 7 and newer"; }
 }
 for (const a of $$(".also a")) { if (a.dataset.sys === sys) a.hidden = true, a.style.display = "none"; if (a.dataset.sys === "iphone") a.addEventListener("click", () => pick("iphone")); }

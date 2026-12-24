@@ -1,0 +1,2185 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Living Blob</title>
+<meta data-web name="theme-color" content="#05050d">
+<meta data-web name="mobile-web-app-capable" content="yes">
+<meta data-web name="apple-mobile-web-app-capable" content="yes">
+<meta data-web name="apple-mobile-web-app-title" content="Living Blob">
+<meta data-web name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta data-web property="og:type" content="website">
+<meta data-web property="og:title" content="Living Blob">
+<meta data-web property="og:description" content="A jelly creature with moods. Poke it, fling it, play it a song and watch it dance.">
+<meta data-web property="og:url" content="https://nikhilagarwal213.github.io/apps/living-blob/">
+<meta data-web property="og:image" content="https://nikhilagarwal213.github.io/apps/img/blob-windows.jpg">
+<meta data-web name="twitter:card" content="summary_large_image">
+<link data-web rel="icon" href="icon-192.png" type="image/png">
+<link data-web rel="apple-touch-icon" href="icon-180.png">
+<link data-web rel="manifest" href="manifest.webmanifest">
+<script data-web>
+// iPhones mute a page while their silent switch is on. The little touch sounds may stay muted then, but a song someone picked should play, like in a music app.
+// The microphone needs another kind of sound session for as long as it listens. iOS may throw navigator.mediaDevices away at any time, so both changes sit on the prototypes.
+(function () {
+  if (!navigator.audioSession) return; // before iOS 16.4
+  var base = "auto", use = function (type) { navigator.audioSession.type = type; };
+  window.playsMusic = function () { base = "playback"; use(base); };
+  if (!window.MediaDevices) return;
+  var devices = MediaDevices.prototype, track = MediaStreamTrack.prototype, ask = devices.getUserMedia, stop = track.stop;
+  devices.getUserMedia = async function (wish) { use("play-and-record"); try { return await ask.call(this, wish); } catch (e) { use(base); throw e; } };
+  track.stop = function () { stop.call(this); if (this.kind === "audio") use(base); };
+})();
+</script>
+<meta name="description" content="A jelly creature with moods. Poke it, fling it, play it a song and watch it dance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600..900&display=swap" media="print" onload="this.media='all'">
+<style>
+/* Look: a candy box. The stage is lit by the blob's own colours and every control is a piece of glossy jelly in the same palette.
+   setAccent() mixes all interface colours from the palette. "On the box" means straight on the coloured panel, "on a card" means on the pale slabs. */
+:root {
+  --bg: #05050d;
+  --accent: #fd5edb; --accent2: #8f7bff; --on-accent: #310b29; --on2: #4a1540;
+  --lip: #c2189c; --ink: #310b29; --ink2: #6b4a64; --cream: #fff2fc; --pad: #fddcf5; --line: #f3b5e4;
+  --mark: #eceaff; --markmuted: #c9c5ea;
+  --warm: #ff7a4d;
+  --spring: cubic-bezier(0.3, 1.75, 0.5, 1);
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", ui-rounded, "Segoe UI Black", system-ui, sans-serif;
+  --font: "Nunito", ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+:root, body { height: 100%; overflow: hidden; margin: 0; padding: 0; } /* the stage also fills the strip beside a camera hole */
+body { background: var(--bg); color: var(--ink); font: 700 14px/1.4 var(--font); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.stage { position: relative; width: 100%; height: 100%; isolation: isolate; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+.stage input { -webkit-user-select: text; user-select: text; }
+#sky, #cv, .grain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cv { touch-action: none; cursor: grab; }
+#cv.hold { cursor: grabbing; }
+.grain { pointer-events: none; }
+.ico { width: 20px; height: 20px; flex: none; }
+
+/* title and speech bubble */
+.mark { position: absolute; z-index: 2; top: env(safe-area-inset-top, 0px); left: 0; right: 190px; padding: 18px 0 0 max(22px, env(safe-area-inset-left, 0px)); pointer-events: none; transition: opacity 0.5s; }
+.mark b { display: block; font: 400 clamp(32px, 4.3vw, 58px)/1 var(--font-display); }
+.mark b em { font-style: normal; display: inline-block; white-space: nowrap; }
+.mark b i { font-style: normal; display: inline-block; white-space: pre; padding-bottom: 0.08em; background: var(--candy, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: wob 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * -0.33s); transform-origin: 50% 90%; }
+@keyframes wob { 0%, 100% { transform: rotate(-2.4deg) scale(1.02, 0.98); } 50% { transform: rotate(2.4deg) translateY(-4%) scale(0.98, 1.03); } }
+.mark span { display: block; max-width: 36ch; margin-top: 6px; font: 700 15.5px/1.4 var(--font); color: var(--markmuted); }
+.mark span.gone { display: none; }
+body.idle .mark { opacity: 0.16; }
+body.uihide .mark { display: none; }
+.moodtag { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; display: flex; align-items: center; gap: 9px; white-space: nowrap; padding: 7px 17px 9px 14px; border-radius: 999px; background: var(--cream); color: var(--ink); font: 400 16px/1.25 var(--font-display); box-shadow: inset 0 -4px 0 var(--line), 0 12px 30px rgba(0, 0, 0, 0.35); will-change: transform; }
+.moodtag::before { content: ""; position: absolute; left: 50%; top: -6px; width: 18px; height: 18px; margin-left: -9px; border-radius: 5px; background: var(--cream); rotate: 45deg; }
+.moodtag i, .moodtag span { position: relative; }
+.moodtag i { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); }
+.moodtag.pop { animation: pop 0.45s var(--spring); }
+@keyframes pop { 0% { scale: 0.7; } }
+.moodtag.off, body.uihide .moodtag { display: none; }
+
+/* controls button: a small copy of the blob that makes the same face */
+.dd { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.ddb {
+  position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: max(18px, env(safe-area-inset-right, 0px));
+  pointer-events: auto; height: 48px; padding: 0 22px 4px 66px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font: 400 19px/1 var(--font-display);
+  box-shadow: inset 0 -5px 0 var(--lip), inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 12px 34px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.4s, transform 0.4s var(--spring); transform-origin: 80% 50%;
+}
+.ddb canvas { position: absolute; left: -8px; top: -11px; width: 68px; height: 68px; border-radius: 50%; background: var(--cream); box-shadow: inset 0 -5px 0 var(--line), 0 6px 16px rgba(0, 0, 0, 0.3); }
+.ddb:hover { transform: scale(1.06, 1.04) rotate(-1.5deg); }
+.ddb:active { transform: scale(1.08, 0.92); }
+body.idle .ddb { opacity: 0.22; }
+body.idle .dd.open .ddb, body.idle .ddb:hover, body.idle .ddb:focus-visible { opacity: 1; }
+body.wall .ddb { opacity: 0; }
+body.wall .ddb:hover, body.wall .dd.open .ddb, body.wall .ddb:focus-visible { opacity: 1; }
+
+/* the box */
+.drawer {
+  position: absolute; top: calc(82px + env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px));
+  width: min(480px, calc(100% - 28px)); max-height: calc(100% - 98px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  pointer-events: auto; display: grid; grid-template: "head head" auto "rail pages" minmax(0, 1fr) "foot foot" auto / 78px minmax(0, 1fr); gap: 10px 8px;
+  padding: 14px 14px 20px; border-radius: 38px; background: var(--accent); color: var(--on-accent);
+  box-shadow: inset 0 -8px 0 var(--lip), inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 30px 80px rgba(0, 0, 0, 0.55);
+  opacity: 0; visibility: hidden; transform: translateY(-14px) scale(0.86); transform-origin: calc(100% - 90px) -20px;
+  transition: opacity 0.14s, transform 0.2s ease-in, visibility 0s linear 0.2s;
+}
+.dd.open .drawer { opacity: 1; visibility: visible; transform: none; transition: opacity 0.12s, transform 0.5s var(--spring), visibility 0s; }
+body.warm .drawer { visibility: visible; opacity: 0.01; transform: none; transition: none; pointer-events: none; }
+.dh { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 0 10px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo { display: none; }
+.logo[style] { display: block; flex: none; width: 36px; height: 36px; border-radius: 10px; }
+.brand b { padding-bottom: 5px; font: 400 27px/1.1 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dhb { display: flex; gap: 6px; flex: none; }
+.rb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 400 17px/1 var(--font-display) !important; color: var(--ink); background: var(--cream); padding-bottom: 3px; box-shadow: inset 0 -4px 0 var(--line); transition: transform 0.3s var(--spring); }
+#lockB { width: auto; padding: 0 14px 3px; border-radius: 99px; }
+.rb[hidden] { display: none; }
+.rb:hover { transform: scale(1.12); }
+.rb:active { transform: scale(1.1, 0.86); }
+.rb[aria-pressed="true"] { color: var(--cream); background: var(--ink); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35); }
+
+/* the jar of beans */
+.tabs { grid-area: rail; display: flex; flex-direction: column; gap: 2px; min-height: 0; padding: 8px 5px; border-radius: 28px; background: var(--ink); }
+.tab { flex: 1 1 66px; min-height: 0; max-height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font: 800 12px/1 var(--font); color: rgba(255, 255, 255, 0.8); }
+.tab .ico { width: 44px; height: 41px; padding: 10px 11px; border-radius: 48% 52% 50% 50% / 60% 56% 44% 40%; background: var(--bean, var(--accent)); color: #1c0618; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2), inset 0 3px 0 rgba(255, 255, 255, 0.45); transition: transform 0.35s var(--spring); }
+.tab:nth-child(even) .ico { rotate: 7deg; }
+.tab:nth-child(odd) .ico { rotate: -6deg; }
+.tab:hover .ico { transform: translateY(-3px) scale(1.08); }
+.tab:active .ico { transform: scale(1.14, 0.84); }
+.tab[aria-selected="true"] { color: #fff; }
+.tab[aria-selected="true"] .ico { rotate: 0deg; transform: scale(1.06); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2), 0 0 0 2px var(--ink), 0 0 0 5px #fff; }
+.pages { grid-area: pages; min-height: 0; overflow-y: auto; overflow-x: hidden;  -webkit-mask: linear-gradient(#0000, #000 12px, #000 calc(100% - 14px), #0000); mask: linear-gradient(#0000, #000 12px, #000 calc(100% - 14px), #0000); }
+.pages::-webkit-scrollbar, ul.q::-webkit-scrollbar { width: 9px; }
+.pages::-webkit-scrollbar-thumb, ul.q::-webkit-scrollbar-thumb { border-radius: 9px; background: var(--ink); }
+.pages::-webkit-scrollbar-track { margin: 10px 0; }
+@supports not selector(::-webkit-scrollbar) { .pages, ul.q { scrollbar-width: thin; scrollbar-color: var(--ink) transparent; } }
+.page { display: none; flex-direction: column; gap: 24px; padding: 10px 8px 22px 4px; }
+.page.on { display: flex; }
+.df { grid-area: foot; display: flex; flex-direction: column; gap: 9px; }
+.dfb { display: flex; gap: 8px; }
+.dfb .btn { flex: 1; padding: 0 8px 4px; }
+.keys { font-size: 12.5px; color: var(--on2); text-align: center; }
+.keys kbd { font: 800 12px/1 var(--font); color: var(--on-accent); background: rgba(255, 255, 255, 0.32); border-radius: 6px; padding: 2px 6px; }
+
+/* sections: a heading on the box, then a pale slab */
+.sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sh { padding-left: 8px; }
+.sh h3 { margin: 0; font: 400 20px/1.15 var(--font-display); }
+.sh p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--on2); }
+.card, .mc { display: flex; flex-direction: column; gap: 18px; padding: 17px 16px 21px; background: var(--cream); color: var(--ink); border-radius: 26px; box-shadow: inset 0 -6px 0 var(--line); min-width: 0; }
+.row { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 800; }
+.lft { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.top output { font: 400 15px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ends { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink2); }
+.tip { display: none; font-size: 13.5px; line-height: 1.45; color: var(--cream); background: var(--ink); border-radius: 16px; padding: 10px 14px; }
+.tip.show, .drawer.alltips .tip { display: block; }
+.i { width: 21px; height: 21px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--pad); color: var(--ink2); font: 900 12.5px/1 var(--font); }
+.sbody > .row .i, .btnrow .i { background: var(--pad); color: var(--ink); }
+.i:hover { background: var(--line); color: var(--ink); }
+.i[aria-expanded="true"] { color: var(--cream); background: var(--ink); }
+
+/* sliders: a tube of jelly with a droplet to drag */
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; cursor: pointer; --p: 50%; --tube: var(--line); }
+input[type="range"]::-webkit-slider-runnable-track { height: 14px; border-radius: 99px; background: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.15)) 7px 3px / calc(var(--p) - 20px) 3.5px no-repeat, linear-gradient(90deg, var(--accent) var(--p), var(--tube) var(--p)); }
+input[type="range"]::-moz-range-track { height: 14px; border-radius: 99px; background: var(--tube); }
+input[type="range"]::-moz-range-progress { height: 14px; border-radius: 99px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -7px; border-radius: 50%; border: 0; background: radial-gradient(circle at 34% 28%, #fff 0 13%, #0000 15%), radial-gradient(circle at 50% 38%, var(--accent2), var(--accent) 95%); box-shadow: 0 0 0 3px #fff, 0 5px 10px rgba(0, 0, 0, 0.3); transition: transform 0.3s var(--spring); }
+input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; background: var(--accent); }
+input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.1); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.28, 0.98); }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--ink); }
+input[type="range"]:disabled { opacity: 0.5; cursor: default; }
+
+/* buttons press down like jelly */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px 4px; border-radius: 999px; background: var(--cream); color: var(--ink); font: 800 14.5px/1.1 var(--font); box-shadow: inset 0 -5px 0 var(--line); transition: transform 0.3s var(--spring); }
+.card .btn { background: var(--pad); }
+.btn:hover { transform: scale(1.03); }
+.btn:active { transform: scale(1.04, 0.9); }
+.btn.pri { background: var(--ink); color: var(--cream); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.4); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.btn[aria-pressed="true"], .card .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -5px 0 var(--lip); }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btnrow { display: flex; align-items: center; gap: 8px; }
+.btnrow .btn { flex: 1; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ddb:focus-visible, .dock button:focus-visible, .tab:focus-visible { outline-color: #fff; }
+
+.seg { display: flex; gap: 3px; padding: 4px; background: var(--pad); border-radius: 22px; }
+.seg button, .card .seg button { background: none; box-shadow: none; }
+.seg button { flex: 1; min-height: 38px; padding: 0 5px 3px; border-radius: 18px; font-size: 13.5px; font-weight: 800; line-height: 1.1; color: var(--ink2); min-width: 0; transition: transform 0.3s var(--spring); }
+.seg button:hover { color: var(--ink); }
+.seg button:active { transform: scale(1.05, 0.9); }
+.seg button[aria-pressed="true"], .card .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -4px 0 var(--lip); }
+
+.swrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.swrow label { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 800; cursor: pointer; min-width: 0; }
+input.switch { -webkit-appearance: none; appearance: none; width: 54px; height: 31px; border-radius: 99px; background: var(--line); position: relative; margin: 0; flex: none; cursor: pointer; transition: background 0.2s; }
+input.switch::before { content: ""; position: absolute; top: 4px; left: 4px; width: 23px; height: 23px; border-radius: 99px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25); transition: transform 0.35s var(--spring), width 0.15s; }
+input.switch:active::before { width: 30px; }
+input.switch:checked { background: var(--accent); }
+input.switch:checked::before { transform: translateX(23px); }
+input.switch:checked:active::before { transform: translateX(16px); }
+.sbody > .row > .swrow input.switch:checked { background: var(--ink); }
+.sbody > .row > .swrow { padding: 0 8px; }
+
+/* ready-made blobs */
+.gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.pc { position: relative; display: flex; flex-direction: column; text-align: left; border-radius: 26px; padding: 6px 6px 5px; background: var(--cream); color: var(--ink); min-width: 0; width: 100%; box-shadow: inset 0 -6px 0 var(--line); transition: transform 0.35s var(--spring); }
+.pc:hover { transform: rotate(-1.4deg) scale(1.035); }
+.pcw:nth-child(even) .pc:hover { transform: rotate(1.4deg) scale(1.035); }
+.pc:active { transform: scale(1.03, 0.94); }
+.pc.on { outline: 4px solid var(--ink); outline-offset: 0; }
+.pc canvas { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; border-radius: 21px; }
+.pc .pt { padding: 8px 8px 11px; min-width: 0; }
+.pc .pt b { display: block; font: 400 15.5px/1.2 var(--font-display); }
+.pc .pt span { display: block; font-size: 12.5px; line-height: 1.3; color: var(--ink2); margin-top: 2px; }
+.pcw { position: relative; min-width: 0; display: flex; }
+.pcw .x { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; background: var(--cream); font-size: 16px; line-height: 1; color: var(--ink); display: grid; place-items: center; }
+.pcw .x:hover { background: var(--ink); color: var(--cream); }
+p.empty, div.empty, li.empty { grid-column: 1 / -1; font-size: 14px; line-height: 1.45; padding: 2px 8px; }
+li.empty { list-style: none; }
+.saverow { display: flex; align-items: center; gap: 8px; }
+.saverow input[type="text"], .ti { flex: 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: var(--cream); box-shadow: inset 0 3px 0 var(--line); color: var(--ink); font: 700 14.5px var(--font); }
+@supports (-webkit-touch-callout: none) { html { touch-action: manipulation; } .saverow input[type="text"], .ti { font-size: 16px; } } /* Safari on iPhones would zoom in otherwise */
+.card .ti { background: var(--pad); }
+.ti::placeholder, .saverow input::placeholder { color: var(--ink2); opacity: 1; }
+
+.pal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+.pw { display: flex; flex-direction: column; gap: 5px; align-items: stretch; font-size: 13px; color: var(--ink2); text-align: center; min-width: 0; transition: transform 0.3s var(--spring); }
+.pw:hover { transform: translateY(-3px); }
+.pw .pg { position: relative; display: block; height: 34px; border-radius: 48% 52% 50% 50% / 58% 54% 46% 42%; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.14); }
+.pw .pg::after { content: ""; position: absolute; left: 16%; top: 17%; width: 34%; height: 18%; border-radius: 99px; background: rgba(255, 255, 255, 0.65); rotate: -6deg; }
+.pw[aria-pressed="true"] { color: var(--ink); }
+.pw[aria-pressed="true"] .pg { outline: 4px solid var(--ink); outline-offset: 2px; }
+.pw span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.colrow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+input[type="color"] { width: 56px; height: 40px; padding: 4px; border: 0; border-radius: 16px; background: var(--pad); cursor: pointer; }
+input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 12px; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sws { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.14); transition: transform 0.3s var(--spring); }
+.sws:hover { transform: scale(1.12); }
+.sws[aria-pressed="true"] { outline: 4px solid var(--accent); outline-offset: 2px; }
+
+/* faces: moods and personalities */
+.vibes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.vibe { display: grid; grid-template-columns: 50px minmax(0, 1fr); column-gap: 7px; align-items: center; padding: 6px 8px 11px 6px; border-radius: 24px; background: var(--cream); color: var(--ink); box-shadow: inset 0 -5px 0 var(--line); text-align: left; min-width: 0; transition: transform 0.35s var(--spring); }
+.vibe canvas { grid-row: 1 / 3; width: 50px; height: 50px; }
+.vibe:hover, .mood:hover { transform: scale(1.05); }
+.vibe:active, .mood:active { transform: scale(1.06, 0.9); }
+.vibe b { align-self: end; font: 400 14.5px/1.1 var(--font-display); }
+.vibe span { align-self: start; font-size: 12.5px; line-height: 1.2; color: var(--ink2); margin-top: 2px; }
+.moods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mood { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; padding: 6px 2px 10px; border-radius: 20px; background: var(--cream); box-shadow: inset 0 -5px 0 var(--line); color: var(--ink); font-size: 13px; font-weight: 800; min-width: 0; transition: transform 0.35s var(--spring); }
+.card .mood { background: var(--pad); }
+.mood canvas { width: 54px; height: 50px; }
+.mood[aria-pressed="true"], .card .mood[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -5px 0 var(--lip); }
+.mc .nm { display: flex; align-items: center; gap: 10px; font: 400 30px/1 var(--font-display); }
+.mc { gap: 12px; }
+.mc .dot { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+.mc p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink2); }
+.mc p.hear { color: var(--ink); }
+.mc p.hear[hidden] { display: none; }
+.mt { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 9px 10px; font-size: 13.5px; }
+.bar { height: 14px; border-radius: 99px; background: var(--pad); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.1)) 50% 3px / calc(100% - 12px) 3px no-repeat, var(--accent); transition: width 0.2s; }
+.bar.b2 i { background-color: var(--accent2); }
+.bar.warm i { background-color: var(--warm); }
+
+/* music */
+.addbox { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px 14px 22px; border-radius: 28px; background: var(--cream); color: var(--ink); box-shadow: inset 0 -7px 0 var(--line); text-align: center; transition: transform 0.35s var(--spring); }
+.addbox:hover { transform: scale(1.02); }
+.addbox:hover .ico { transform: rotate(90deg) scale(1.08); }
+.addbox:active { transform: scale(1.03, 0.93); }
+.addbox b { font: 400 20px/1.2 var(--font-display); }
+.addbox span { font-size: 13.5px; color: var(--ink2); }
+.addbox .ico { width: 54px; height: 54px; padding: 14px; margin-bottom: 6px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -5px 0 var(--lip); transition: transform 0.45s var(--spring); }
+.addbox .ico path { stroke-width: 3; }
+.np { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.np b { font: 400 21px/1.2 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np span { font-size: 13.5px; color: var(--ink2); line-height: 1.4; }
+.times { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.tport { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.tbtn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; padding-bottom: 3px; background: var(--pad); box-shadow: inset 0 -4px 0 var(--line); transition: transform 0.35s var(--spring); }
+.tbtn:hover { transform: scale(1.1); }
+.tbtn:active { transform: scale(1.12, 0.86); }
+.tbtn.play { width: 66px; height: 66px; background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -6px 0 var(--lip), inset 0 3px 0 rgba(255, 255, 255, 0.4); }
+.tbtn.play .ico { width: 28px; height: 28px; }
+.tbtn:disabled { opacity: 0.5; cursor: default; transform: none; }
+ul.q { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto;  }
+li.qi { display: flex; align-items: center; gap: 4px; border-radius: 22px; padding: 4px 6px 7px 11px; background: var(--cream); color: var(--ink); box-shadow: inset 0 -4px 0 var(--line); }
+li.qi.now { background: var(--ink); color: var(--cream); box-shadow: none; }
+li.qi .n { width: 22px; text-align: center; font: 400 14px/1 var(--font-display); color: var(--ink2); flex: none; }
+li.qi .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; width: 22px; justify-content: center; flex: none; }
+li.qi .eq i { display: block; width: 4px; background: var(--accent); border-radius: 9px; animation: eq 0.9s ease-in-out infinite; }
+li.qi .eq i:nth-child(2) { animation-delay: 0.2s; }
+li.qi .eq i:nth-child(3) { animation-delay: 0.4s; }
+body.paused li.qi .eq i { animation-play-state: paused; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+li.qi .nm { flex: 1; min-width: 0; text-align: left; font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 4px; }
+li.qi .sm { width: 32px; height: 32px; border-radius: 50%; font-size: 14px; font-weight: 800; display: grid; place-items: center; }
+li.qi .sm:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+li.qi .sm:disabled { opacity: 0.3; cursor: default; }
+.status { font-size: 13.5px; line-height: 1.4; }
+.sbody > .status { padding-left: 8px; }
+.status:empty { display: none; }
+.steps { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.5; color: var(--ink2); display: flex; flex-direction: column; gap: 6px; }
+.steps b { color: var(--ink); font-weight: 900; }
+details.how summary { cursor: pointer; font-size: 14.5px; font-weight: 800; padding: 2px 0; }
+
+/* player: the song pours along the tube */
+.dock {
+  position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); z-index: 4;
+  width: min(660px, calc(100% - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  display: flex; align-items: center; gap: 14px; min-height: 80px; padding: 8px 24px 14px 12px;
+  background: var(--accent); color: var(--on-accent); border-radius: 40px;
+  box-shadow: inset 0 -7px 0 var(--lip), inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 18px 50px rgba(0, 0, 0, 0.5);
+  opacity: 0; visibility: hidden; transform: translate(-50%, 40px) scale(0.94); transition: opacity 0.2s, transform 0.25s ease-in, visibility 0s linear 0.25s;
+}
+.dock.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.15s, transform 0.5s var(--spring), visibility 0s; }
+.dock .tport { gap: 6px; flex: none; }
+.dock .tbtn { width: 40px; height: 40px; background: none; box-shadow: none; padding: 0; }
+.dock .tbtn.play { width: 56px; height: 56px; padding-bottom: 4px; background: var(--cream); color: var(--ink); box-shadow: inset 0 -5px 0 var(--line); }
+.dmid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dmid > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dmid b { font: 400 17px/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dtime { font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
+.tube { position: relative; height: 34px; }
+.tube canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tube input[type="range"] { position: relative; height: 34px; }
+.tube input[type="range"]::-webkit-slider-runnable-track { background: none; }
+.tube input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -5px; background: radial-gradient(circle at 34% 28%, #fff 0 14%, #0000 16%), var(--ink); }
+.tube input:disabled { opacity: 1; }
+.tube input:disabled::-webkit-slider-thumb { visibility: hidden; }
+.dcta { display: none; flex: 1; align-items: center; justify-content: center; gap: 14px; font: 400 17px/1.2 var(--font-display); }
+.dcta .btn { font: 400 18px/1 var(--font-display); min-height: 52px; padding: 0 22px 5px 16px; }
+.dcta .btn .ico path { stroke-width: 3.4; }
+.dock.empty { width: max-content; max-width: calc(100% - 28px); padding: 12px 28px 18px 14px; }
+.dcta .btn { white-space: nowrap; flex: none; }
+.dock.empty > :not(.dcta) { display: none; }
+.dock.empty .dcta { display: flex; }
+.toast { position: absolute; left: 50%; top: calc(24px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -16px) scale(0.85); z-index: 6; max-width: calc(100% - 32px); padding: 11px 22px 13px; border-radius: 999px; background: var(--cream); color: var(--ink); font: 400 17px/1.2 var(--font-display); box-shadow: inset 0 -4px 0 var(--line), 0 14px 40px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.4s var(--spring); text-align: center; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+body.wall .toast { display: none; }
+
+input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.drop { position: absolute; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--accent) 94%, transparent); color: var(--on-accent); font: 400 clamp(26px, 5vw, 54px)/1.1 var(--font-display); text-wrap: balance; pointer-events: none; z-index: 7; text-align: center; padding: 8vw; }
+.drop.on { display: grid; }
+@supports not (color: color-mix(in srgb, red, red)) { .drop { background: var(--accent); } } /* web engines from before 2023 */
+body.idle #cv, body.wall #cv { cursor: none; }
+
+/* small screens: the jar lies on its side above the pages */
+@media (max-width: 560px) {
+  .toast { top: calc(82px + env(safe-area-inset-top, 0px)); }
+  .mark { right: 150px; padding-left: 16px; }
+  .mark b { font-size: 32px; }
+  .mark span { font-size: 14px; margin: 20px -120px 0 0; max-width: 30ch; }
+  .ddb { right: 12px; height: 44px; padding: 0 16px 4px 54px; font-size: 17px; }
+  .ddb canvas { width: 58px; height: 58px; top: -8px; }
+  .drawer { top: calc(74px + env(safe-area-inset-top, 0px)); right: 10px; width: calc(100% - 20px); max-height: calc(100% - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding: 12px 12px 18px; grid-template: "head" auto "rail" auto "pages" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+  .tabs { flex-direction: row; padding: 7px 5px; }
+  .tab { flex: 1 1 0; gap: 4px; }
+  .tab span { visibility: hidden; white-space: nowrap; }
+  .tab[aria-selected="true"] span { visibility: visible; }
+  .tab .ico { width: 37px; height: 35px; padding: 8px 9px; }
+  .page { padding: 10px 4px 20px; }
+  .dock { gap: 8px; padding-right: 18px; }
+  .dock .tport .tbtn:not(.play) { display: none; }
+  .dcta { font-size: 16px; gap: 12px; }
+  .dock.empty { padding: 11px 24px 17px 12px; }
+}
+@media (max-height: 730px) and (min-width: 561px) { .tab { gap: 3px; } .tab .ico { width: 40px; height: 36px; padding: 8px 10px; } }
+@media (max-height: 610px) and (min-width: 561px) { .tab span { display: none; } .tab .ico { width: 36px; height: 32px; padding: 7px 9px; } }
+@media (max-height: 610px) { .keys { display: none; } }
+@media (max-height: 480px) and (min-width: 561px) { /* a phone on its side: the tabs lie beside the round buttons */
+  .drawer { top: calc(10px + env(safe-area-inset-top, 0px)); width: min(580px, calc(100% - 28px)); max-height: calc(100% - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); gap: 6px 10px; padding: 10px 12px 18px; grid-template: "rail head" auto "pages pages" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto; }
+  .brand { display: none; }
+  .tabs { flex-direction: row; padding: 5px; }
+  .tab { flex: 1 1 0; }
+  .page { padding: 10px 4px 16px; }
+}
+.stage { overflow: clip; } /* nothing may push the page out of place */
+@media (hover: none) { .keys { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+</style>
+
+<div class="stage" id="stage">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="grain" id="grain" aria-hidden="true"></div>
+  <canvas id="cv" aria-label="A living blob you can drag, poke and pet. It reacts to music."></canvas>
+  <div class="mark">
+    <b id="word">Living Blob</b>
+    <span id="hint">It is awake and watching you. Poke it, fling it, or pop a bubble.</span>
+  </div>
+  <div class="moodtag" id="moodtag" aria-hidden="true"><i id="moodot"></i><span id="moodtx"></span></div>
+
+  <div class="dd" id="dd">
+    <button type="button" class="ddb" id="ddb" aria-haspopup="true" aria-expanded="false" aria-controls="panel"></button>
+    <aside class="drawer" id="panel" aria-label="Controls">
+      <div class="dh">
+        <div class="brand"><span class="logo" aria-hidden="true"></span><b>Living Blob</b></div>
+        <div class="dhb">
+          <button type="button" class="rb" id="labB" aria-pressed="true" aria-label="Show or hide the mood label" title="Show or hide the mood label (L)">Aa</button>
+          <button type="button" class="rb" id="helpB" aria-pressed="false" aria-label="Show all tips" title="Show all tips">?</button>
+          <button type="button" class="rb" id="closeB" aria-label="Close controls" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Control sections"></div>
+      <div class="pages" id="pages"></div>
+      <div class="df">
+        <div class="dfb" id="dfb"></div>
+        <div class="keys"><kbd>Space</kbd> play &nbsp;<kbd>H</kbd> hide &nbsp;<kbd>W</kbd> wallpaper &nbsp;<kbd>F</kbd> fullscreen</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="dock" id="dock" role="group" aria-label="Player"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="file" multiple aria-label="Choose songs or any files">
+  <div class="drop" id="drop">Drop songs or any files to add them to the queue</div>
+</div>
+<script>
+(function () {
+  var BAKED = null;
+  var PRISTINE = (function () { var d = document.documentElement.cloneNode(true); d.querySelectorAll("[data-web]").forEach(function (e) { e.remove(); }); return "<!doctype html>\n" + d.outerHTML; })();
+
+  /* Desktop app bridge (Tauri). Null in a normal browser, so exported files are unaffected. */
+  var APP = (window.__TAURI__ && window.__TAURI__.core) ? window.__TAURI__.core.invoke : null;
+  var APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+  var $ = function (id) { return document.getElementById(id); };
+  /* Android without a graphics chip, as in an emulator: its stand-in for one is slow and leaves faint marks, so the processor draws instead. */
+  if (/Android/.test(navigator.userAgent)) (function () {
+    try {
+      var g = document.createElement("canvas").getContext("webgl"), e = g && g.getExtension("WEBGL_debug_renderer_info"), n = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : "", x = g && g.getExtension("WEBGL_lose_context"), make = HTMLCanvasElement.prototype.getContext;
+      if (x) x.loseContext();
+      if (/SwiftShader|llvmpipe|softpipe|Software/i.test(n)) HTMLCanvasElement.prototype.getContext = function (k, o) { return make.call(this, k, k === "2d" ? Object.assign({ willReadFrequently: true }, o) : o); };
+    } catch (err) {}
+  })();
+  var cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage"), root = document.documentElement, body = document.body;
+  var hint = $("hint"), dd = $("dd"), ddb = $("ddb"), panel = $("panel"), dock = $("dock"), fileIn = $("file"), dropEl = $("drop"), toastEl = $("toast");
+  var tagEl = $("moodtag"), tagTx = $("moodtx"), tagDot = $("moodot");
+  var W = 0, H = 0, cx = 0, cy = 0, dpr = 1, R0 = 120, volume = 0.9, hue = 300;
+  var TAU = 6.283185307;
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rr(a, b) { return a + Math.random() * (b - a); }
+  function wrapA(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
+  function hueMix(a, b, w) { var d = wrapA((b - a) * 0.0174533) / 0.0174533; return (a + d * w + 360) % 360; }
+
+  /* ================= settings ================= */
+  var DEF = {
+    live: 50, bold: 55, affection: 60, patience: 55, moody: 35, curious: 60, taste: "all", feel: true, empathy: 0.8,
+    size: 1, jelly: 55, bounce: 62, wobble: 1, spikes: 0, squish: 1, roam: 0.55, notice: true, touch: 1, touchSound: true,
+    sens: 50, beat: 1, hop: 1, swell: 1, rim: 1, shimmer: 1, rings: 0.8,
+    face: "full", label: true, tint: 0.6, sparkles: 1,
+    style: "gel", palette: "candy", colA: "#ff3d9a", colB: "#3df2ff", glow: 1, outline: 1, trail: 30, hueSpeed: 0.6, cells: 1, shadow: true, blend: "glow", bg: "#05050d", light: 1, air: 1
+  };
+  /* fps 0 follows the screen, whatever its refresh rate */
+  var WPDEF = { wall: false, fps: 0, quality: "sharp", rotate: 0, autopilot: true, fade: 1200 };
+  var S = {}, WP = {};
+  function pick(src, def, dst) {
+    Object.keys(def).forEach(function (k) { dst[k] = (src && k in src && typeof src[k] === typeof def[k]) ? src[k] : def[k]; });
+    return dst;
+  }
+  pick(null, DEF, S); pick(null, WPDEF, WP);
+  if (BAKED) { pick(BAKED.s, DEF, S); pick(BAKED.w, WPDEF, WP); }
+  if (/wallpaper/.test(location.hash)) WP.wall = true;
+
+  var PAL = {
+    rainbow: { n: "Rainbow" },
+    candy: { n: "Candy", a: 315, b: 185, s: 92 },
+    neon: { n: "Neon", a: 165, b: 315, s: 95 },
+    fire: { n: "Fire", a: 5, b: 55, s: 96 },
+    ice: { n: "Ice", a: 185, b: 240, s: 90 },
+    ocean: { n: "Ocean", a: 165, b: 225, s: 90 },
+    aurora: { n: "Aurora", a: 120, b: 285, s: 88 },
+    sunset: { n: "Sunset", a: 335, b: 45, s: 95 },
+    forest: { n: "Forest", a: 85, b: 160, s: 75 },
+    gold: { n: "Gold", a: 36, b: 54, s: 92 },
+    mono: { n: "Silver", mono: true },
+    custom: { n: "Yours" }
+  };
+  function wd(a) { while (a > 180) a -= 360; while (a < -180) a += 360; return a; }
+  Object.keys(PAL).forEach(function (k) { var p = PAL[k]; if (p.a != null) p.d = wd(p.b - p.a); });
+
+  function hex2rgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return [5, 5, 13]; var n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function D(st) { var bg = hex2rgb(st.bg); return { bg: bg, light: (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) / 255 > 0.6, A: hex2rgb(st.colA), B: hex2rgb(st.colB) }; }
+  var DS = D(S), tintNow = { h: 0, w: 0 };
+  function rgb2hs(c) {
+    var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0, l = (mx + mn) / 2;
+    var s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    return [h, Math.round(clamp(s, 0, 1) * 100)];
+  }
+  function baseHS(h, st, d) {
+    var P = PAL[st.palette] || PAL.rainbow, s = 0.5 + 0.5 * Math.sin(h * 0.0174533);
+    if (st.palette === "custom") { return rgb2hs([d.A[0] + (d.B[0] - d.A[0]) * s, d.A[1] + (d.B[1] - d.A[1]) * s, d.A[2] + (d.B[2] - d.A[2]) * s]); }
+    if (P.mono) return [0, 0];
+    if (st.palette === "rainbow") return [((h % 360) + 360) % 360, 90];
+    return [P.a + P.d * s, P.s];
+  }
+  /* one colour from the palette. L is lightness, a is alpha. Light canvases get darker ink automatically. */
+  function pcol(h, L, a, st, tint, d) {
+    st = st || S; d = d || (st === S ? DS : D(st));
+    var hs = baseHS(h, st, d), H = hs[0], Sa = hs[1];
+    if (tint && tint.w > 0.001 && Sa > 0) H = hueMix(H, tint.h, tint.w);
+    var l = d.light ? Math.max(10, L - 26) : L;
+    return "hsla(" + (Math.round(H * 10) / 10) + "," + Sa + "%," + l + "%," + a + ")";
+  }
+  /* every interface colour is mixed from the palette, so the controls always match the blob */
+  function lum(h, s2, l) {
+    s2 /= 100; l /= 100;
+    var q = [0, 8, 4].map(function (n) { var k = (n + h / 30) % 12, v = l - s2 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+  }
+  function setAccent() {
+    var P = PAL[S.palette] || PAL.rainbow, a, b;
+    if (S.palette === "custom") { a = rgb2hs(DS.A); b = rgb2hs(DS.B); }
+    else if (P.mono) { a = [262, 16]; b = [262, 12]; }
+    else if (S.palette === "rainbow") { a = [322, 100]; b = [190, 95]; }
+    else { a = [(P.a + 360) % 360, Math.min(100, P.s + 5)]; b = [(P.a + P.d * 0.5 + 360) % 360, Math.min(100, P.s + 5)]; }
+    var h = a[0], q = a[1], L = q < 25 ? 82 : 67, dark = lum(h, q, L) > 0.2, c = function (hh, ss, l) { return "hsl(" + Math.round(hh) + " " + Math.round(ss) + "% " + l + "%)"; };
+    var ink = c(h, Math.min(q, 64), 12), v = {
+      accent: c(h, q, L), accent2: c(b[0], b[1], b[1] < 25 ? 64 : 68), "on-accent": dark ? ink : "#fff", on2: dark ? c(h, Math.min(q, 60), 19) : "rgba(255,255,255,0.96)",
+      lip: c(h, q * 0.76, L - 25), ink: ink, ink2: c(h, Math.min(q, 24), 34), cream: c(h, q, 97), pad: c(h, q * 0.9, 92), line: c(h, q * 0.72, 83)
+    };
+    Object.keys(v).forEach(function (k) { root.style.setProperty("--" + k, v[k]); });
+  }
+  function computeColors() {
+    DS = D(S);
+    root.style.setProperty("--bg", S.bg);
+    root.style.setProperty("--mark", DS.light ? "#1d1b3a" : "#eceaff");
+    root.style.setProperty("--markmuted", DS.light ? "#4b4770" : "#c9c5ea");
+    setAccent(); if (ready) paintParts();
+  }
+  var ready = false;
+  computeColors();
+
+  /* ================= blob and mood state ================= */
+  var N = 120, STEP = TAU / N, NB = 28;
+  var dsp = new Float32Array(N), vel = new Float32Array(N), dnc = new Float32Array(N), rim = new Float32Array(N);
+  var COS = new Float32Array(N), SIN = new Float32Array(N), XA = new Float32Array(N), YA = new Float32Array(N);
+  for (var ii = 0; ii < N; ii++) { COS[ii] = Math.cos(ii * STEP); SIN[ii] = Math.sin(ii * STEP); }
+  var BANDS = new Float32Array(NB), bandS = new Float32Array(NB);
+  var bp = { x: 0, y: 0, vx: 0, vy: 0, ok: false };
+  var phs = [0, 0, 0, 0, 0], phSp = 0, rotA = 0, wanderT = 0, rings = [], parts = [];
+  var slowBass = 0, topRise = 0;
+  /* A beat is bass well above its recent average. Loud, even songs never get that far above it, so a jump as sharp as this song's own kicks counts too. */
+  function isBeat(b, dt, since) {
+    var rise = b - slowBass, hit; slowBass += rise * (1 - Math.exp(-dt * 10)); topRise = Math.max(topRise * Math.exp(-dt * 0.35), rise);
+    hit = b > avgBass * (1.28 + (50 - S.sens) * 0.006) + 0.06 && since > 180 || rise > Math.max(0.03, topRise * (0.9 - S.sens * 0.006)) && since > 210;
+    avgBass += (b - avgBass) * (1 - Math.pow(0.95, dt * 60)); return hit;
+  }
+  var rings0 = 0, pulse = 0, avgBass = 0, lastBeat = 0, beatCount = 0, bS = 0, mS = 0, tS = 0, loudS = 0;
+  var gaze = { x: 0, y: 0 }, blinkAt = 2500, blinkT = -1, breathPh = 0, singing = 0, purr = 0, tilt = 0;
+  var TF = { ux: 1, uy: 0, s: 1, sx: 1, sy: 1, dy: 0 };
+
+  var Z = { amp: 1, spd: 1, spike: 0, puff: 1, open: 0.9, curve: 0.3, mo: 0, w: 0, blink: 1, eyeS: 1, happy: 0, angry: 0, shy: 0, sag: 0, hue: 0, tear: 0, heartE: 0, starE: 0, spiral: 0, tongue: 0, wink: 0, smirk: 0, sadBrow: 0, oh: 0 };
+  function mk(o) { var r = {}; Object.keys(Z).forEach(function (k) { r[k] = (k in o) ? o[k] : Z[k]; }); return r; }
+  var MOODS = {
+    Sleepy:  mk({ amp: 0.35, spd: 0.3, puff: 0.96, open: 0.1, curve: 0.15, hue: 250, w: 0.35, blink: 0.3, eyeS: 0.95, sag: 0.09 }),
+    Mellow:  mk({ amp: 0.85, spd: 0.65, open: 0.9, curve: 0.3, hue: 0, w: 0 }),
+    Curious: mk({ amp: 1, spd: 0.85, puff: 1.04, open: 1.1, curve: 0, mo: 0.16, hue: 175, w: 0.22, blink: 1.3, eyeS: 1.15 }),
+    Playful: mk({ amp: 1.3, spd: 1.15, puff: 1.03, open: 1, curve: 0.75, mo: 0.22, hue: 48, w: 0.28, eyeS: 1.05 }),
+    Hyped:   mk({ amp: 1.8, spd: 1.8, spike: 0.1, puff: 1.08, open: 1.15, curve: 0.9, mo: 0.55, hue: 320, w: 0.3, blink: 0.7, eyeS: 1.2 }),
+    Cuddly:  mk({ amp: 0.7, spd: 0.45, puff: 1.03, open: 0, curve: 0.8, hue: 335, w: 0.45, blink: 0, happy: 1, sag: 0.03 }),
+    Grumpy:  mk({ amp: 1.15, spd: 1.05, spike: 0.85, puff: 1.02, open: 0.55, curve: -0.7, hue: 4, w: 0.65, blink: 0.6, eyeS: 0.95, angry: 1 }),
+    Shy:     mk({ amp: 0.9, spd: 0.7, puff: 0.84, open: 1, curve: -0.15, mo: 0.1, hue: 275, w: 0.4, blink: 1.8, eyeS: 0.85, shy: 1 }),
+    Sad:     mk({ amp: 0.4, spd: 0.35, puff: 0.94, open: 0.75, curve: -0.85, hue: 225, w: 0.55, blink: 1.4, eyeS: 1.12, sag: 0.07, sadBrow: 1, tear: 1 }),
+    Dreamy:  mk({ amp: 0.75, spd: 0.5, puff: 1.02, open: 0.4, curve: 0.55, hue: 205, w: 0.3, blink: 0.7, eyeS: 1.05, sag: 0.02 }),
+    Wild:    mk({ amp: 1.8, spd: 2.2, spike: 0.3, puff: 1.02, open: 1.2, curve: 0.9, mo: 0.8, hue: 300, w: 0.35, blink: 0.5, eyeS: 1.2, starE: 1, tongue: 1 })
+  };
+  var MOOD_LIST = ["Sleepy", "Mellow", "Dreamy", "Curious", "Playful", "Hyped", "Wild", "Cuddly", "Sad", "Grumpy", "Shy"];
+  var BLURB = {
+    Sleepy: "Drowsy and slow. Barely awake.", Mellow: "Relaxed and easy. Nothing to complain about.",
+    Curious: "Watching your pointer closely.", Playful: "Bouncy and in a good mood.",
+    Hyped: "Over the moon and cannot sit still.", Cuddly: "Warm, soft and purring.",
+    Grumpy: "Spiky and fed up. Give it a minute.", Shy: "Hiding. Give it some space.",
+    Sad: "Heavy hearted. Tearing up a little.", Dreamy: "Floating away somewhere nice.", Wild: "Completely lost it. In a good way."
+  };
+  var MOODSTATE = {
+    Sleepy: { E: 0.1, V: 0.1, annoy: 0, fear: 0, aff: 0.1, curi: 0 }, Mellow: { E: 0.4, V: 0.2, annoy: 0, fear: 0, aff: 0.1, curi: 0 },
+    Curious: { E: 0.5, V: 0.25, annoy: 0, fear: 0, aff: 0.1, curi: 1 }, Playful: { E: 0.6, V: 0.6, annoy: 0, fear: 0, aff: 0.2, curi: 0.2 },
+    Hyped: { E: 0.92, V: 0.6, annoy: 0, fear: 0, aff: 0.2, curi: 0.3 }, Cuddly: { E: 0.35, V: 0.6, annoy: 0, fear: 0, aff: 0.9, curi: 0 },
+    Grumpy: { E: 0.5, V: -0.5, annoy: 0.9, fear: 0, aff: 0, curi: 0 }, Shy: { E: 0.4, V: -0.1, annoy: 0, fear: 0.9, aff: 0.1, curi: 0 },
+    Sad: { E: 0.22, V: -0.7, annoy: 0, fear: 0, aff: 0.1, curi: 0 }, Dreamy: { E: 0.26, V: 0.3, annoy: 0, fear: 0, aff: 0.1, curi: 0 }, Wild: { E: 1, V: 0.6, annoy: 0, fear: 0, aff: 0.2, curi: 0.2 }
+  };
+  var M = { E: 0.4, V: 0.2, annoy: 0, aff: 0, fear: 0, curi: 0, excite: 0, vOff: 0, eOff: 0, idle: 0, name: "Mellow", cand: "Mellow", candT: 0, nextKick: 4000, held: false, heldT: 0, petting: false, lure: null, lureUntil: 0, shakeT: 0, fx: "", fxUntil: 0, fxNext: 0, smirkAt: 12000 };
+  var LK = { hold: false, mood: "Mellow" };
+  var PR = JSON.parse(JSON.stringify(MOODS.Mellow));
+  function TR() { return { live: S.live / 100, bold: S.bold / 100, aff: S.affection / 100, pat: S.patience / 100, moody: S.moody / 100, cur: S.curious / 100 }; }
+
+  /* ================= canvas =================
+     trailC holds the trails and moves on in steps of 1/60 s, so they look the same on a 60, 120 or 144 Hz screen.
+     cv is redrawn on every refresh: the trails, then the blob exactly where it is now. Both are see-through and the lit stage (sky) is behind them. */
+  var trailC = document.createElement("canvas"), trailG = trailC.getContext("2d"), sky = $("sky"), skyG = sky.getContext("2d"), STEP60 = 1 / 60, acc = 0, rs = 1;
+  function clearCanvas() {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
+    trailG.clearRect(0, 0, trailC.width, trailC.height); rings.length = 0;
+  }
+  function dprCap() { return WP.quality === "light" ? 1 : WP.quality === "balanced" ? 1.5 : 2; }
+  function resize() {
+    var r = stage.getBoundingClientRect(), ow = W, oh = H;
+    dpr = Math.min(window.devicePixelRatio || 1, dprCap()) * rs;
+    W = r.width; H = r.height; cx = W / 2; cy = H / 2;
+    cv.width = trailC.width = Math.max(1, Math.round(W * dpr)); cv.height = trailC.height = Math.max(1, Math.round(H * dpr));
+    sky.width = 192; sky.height = Math.max(24, Math.round(192 * H / Math.max(1, W)));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!bp.ok) { bp.x = cx; bp.y = cy; bp.ok = true; }
+    else if (ow && oh) { bp.x *= W / ow; bp.y *= H / oh; AIR.forEach(function (b) { b.x *= W / ow; b.y *= H / oh; }); }
+    clearCanvas();
+  }
+  function sizeNow() { R0 = Math.min(W, H) * 0.225 * S.size; }
+  var AIR = [], SPR = [], coverR = 0, coverB = 0;
+  window.addEventListener("resize", function () { rs = 1; pace.best = 1e3; pace.trial = 0; resize(); });
+  resize(); sizeNow();
+  (function () { /* fine grain hides colour steps in the dark gradients */
+    var c = document.createElement("canvas"), n = 128, g = c.getContext("2d"), d, i; c.width = c.height = n; d = g.createImageData(n, n);
+    for (i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() < 0.5 ? 0 : 255; d.data[i + 3] = Math.random() * 13; }
+    g.putImageData(d, 0, 0); $("grain").style.background = "url(" + c.toDataURL() + ") 0 0 / 104px";
+  })();
+
+  /* ================= the stage: light that follows the blob, and bubbles ================= */
+  var skyX = 0, skyY = 0, FALL = [[0, 1], [0.2, 0.82], [0.42, 0.5], [0.65, 0.22], [0.84, 0.06], [1, 0]];
+  function orb(x, y, rad, h, a) {
+    var g = skyG.createRadialGradient(x, y, 0, x, y, rad), L = DS.light ? 104 : 46;
+    FALL.forEach(function (f) { g.addColorStop(f[0], pcol(h, L, a * f[1], S, tintNow)); });
+    skyG.fillStyle = g; skyG.fillRect(0, 0, sky.width, sky.height);
+  }
+  function paintSky(now, dt) {
+    var w = sky.width, h = sky.height, q = w / W, t = now / 1000, m = Math.max(w, h), k = 1 - Math.exp(-dt * 4), L = Math.min(1.6, S.light) * (DS.light ? 0.6 : 1);
+    skyX += (bp.x - skyX) * k; skyY += (bp.y - skyY) * k;
+    skyG.globalCompositeOperation = "source-over"; skyG.fillStyle = "rgb(" + DS.bg.join(",") + ")"; skyG.fillRect(0, 0, w, h);
+    if (L < 0.01) return;
+    if (!DS.light) skyG.globalCompositeOperation = "lighter";
+    orb(w * (0.1 + 0.07 * Math.sin(t * 0.13)), h * (0.02 + 0.1 * Math.sin(t * 0.17 + 1)), m * (0.6 + 0.08 * bS), -90, L * (0.3 + 0.2 * loudS));
+    orb(w * (0.93 + 0.06 * Math.sin(t * 0.11 + 2)), h * (1.02 + 0.08 * Math.sin(t * 0.19)), m * (0.66 + 0.08 * mS), 90, L * (0.34 + 0.2 * loudS));
+    orb(skyX * q, skyY * q, R0 * q * (3 + bS * 1.1 + pulse * 0.45), hue, L * (0.36 + 0.24 * bS));
+  }
+  /* bubble pictures are made once per palette, then only moved around */
+  function mkSprites() {
+    SPR = [-90, -30, 20, 90].map(function (h) {
+      var c = document.createElement("canvas"), n = 176, m = n / 2, rad = n * 0.45, g, q; c.width = c.height = n; g = c.getContext("2d");
+      q = g.createRadialGradient(m - rad * 0.32, m - rad * 0.36, rad * 0.06, m, m, rad);
+      var f = { light: false, A: DS.A, B: DS.B }, p = DS.light ? function (hh, l, a) { return pcol(hh, 34 + l * 0.6, a, S, null, f); } : pcol;
+      q.addColorStop(0, p(h, 84, 0.62)); q.addColorStop(0.55, p(h, 60, 0.42)); q.addColorStop(0.9, p(h + 30, 52, 0.62)); q.addColorStop(1, p(h + 30, 74, 0.9));
+      g.fillStyle = q; g.beginPath(); g.arc(m, m, rad, 0, TAU); g.fill(); g.save(); g.clip();
+      g.fillStyle = p(h + 40, 82, 0.4); g.beginPath(); g.rect(0, 0, n, n); g.arc(m - rad * 0.1, m - rad * 0.16, rad, 0, TAU); g.fill("evenodd"); g.restore();
+      g.fillStyle = "rgba(255,255,255,0.75)"; g.save(); g.translate(m - rad * 0.4, m - rad * 0.48); g.rotate(-0.6); g.beginPath(); g.ellipse(0, 0, rad * 0.24, rad * 0.12, 0, 0, TAU); g.fill(); g.restore();
+      g.beginPath(); g.arc(m - rad * 0.06, m - rad * 0.68, rad * 0.05, 0, TAU); g.fill();
+      return c;
+    });
+  }
+  function newBubble(i, n) {
+    var z = Math.pow(i / Math.max(1, n - 1), 1.5);
+    return { z: z, rad: 6 + rr(0, 7) + 40 * z * z * z + 9 * z, x: rr(0, W), y: rr(0, H), vx: 0, vy: 0, ph: rr(0, TAU), k: i % 4, s: 1 };
+  }
+  function moveAir(dt, now) {
+    var want = Math.round(clamp(W * H / 46000, 7, 26) * S.air), t = now / 1000, i, b, dx, dy, d, f;
+    if (AIR.length !== want) { AIR = []; for (i = 0; i < want; i++) AIR.push(newBubble(i, want)); }
+    for (i = 0; i < want; i++) {
+      b = AIR[i];
+      b.vx += (Math.sin(t * 0.5 + b.ph) * (6 + 16 * b.z) - b.vx) * Math.min(1, dt * 1.1); b.vy += (-(9 + 30 * b.z) * (1 + loudS * 1.4) - b.vy) * Math.min(1, dt * 1.1);
+      dx = b.x - bp.x; dy = b.y - bp.y; d = Math.hypot(dx, dy) || 1; f = R0 * 1.22 + b.rad - d;
+      if (f > 0) { b.vx += dx / d * f * 7 * dt * (0.4 + b.z); b.vy += dy / d * f * 7 * dt * (0.4 + b.z); }
+      if (ptr.active && !ptr.grabbed) { dx = b.x - ptr.x; dy = b.y - ptr.y; d = Math.hypot(dx, dy) || 1; f = 80 + b.rad - d; if (f > 0) { f *= Math.min(1, ptr.speed / 700) * 9 * dt; b.vx += dx / d * f; b.vy += dy / d * f; } }
+      b.x += b.vx * dt; b.y += b.vy * dt; b.s += (1 + 0.16 * pulse - b.s) * Math.min(1, dt * 10);
+      if (b.y < -b.rad * 1.4) { b.y = H + b.rad * 1.4; b.x = rr(0, W); }
+      if (b.x < -b.rad * 1.5) b.x = W + b.rad; else if (b.x > W + b.rad * 1.5) b.x = -b.rad;
+    }
+  }
+  function drawAir() { /* painted underneath what is already there, nearest first */
+    if (!AIR.length || !SPR.length) return;
+    ctx.save(); ctx.globalCompositeOperation = "destination-over";
+    for (var i = AIR.length - 1; i >= 0; i--) { var b = AIR[i], q = b.rad * b.s / 0.9; ctx.globalAlpha = 0.4 + 0.5 * b.z; ctx.drawImage(SPR[b.k], b.x - q, b.y - q, q * 2, q * 2); }
+    ctx.restore();
+  }
+  function popAt(x, y) {
+    for (var i = AIR.length - 1; i >= 0; i--) {
+      var b = AIR[i]; if (Math.hypot(b.x - x, b.y - y) > b.rad * 1.1 + 5) continue;
+      emit("dot", b.x, b.y, 10, b.rad); rings.push({ free: true, x: b.x, y: b.y, r: b.rad * 0.7, a: 0.75, h: hue + 60 });
+      if (soundOk()) blip(560 + 520 * (1 - b.z), ac.currentTime, 0.16, 0.14, "sine", 0.55);
+      b.y = H + b.rad * 2 + rr(0, 140); b.x = rr(0, W); return true;
+    }
+    return false;
+  }
+
+  /* ================= drawing the blob ================= */
+  function bodyPath(g, X, Y) {
+    var n = X.length; g.beginPath();
+    g.moveTo((X[n - 1] + X[0]) / 2, (Y[n - 1] + Y[0]) / 2);
+    for (var i = 0; i < n; i++) { var j = (i + 1) % n; g.quadraticCurveTo(X[i], Y[i], (X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2); }
+    g.closePath();
+  }
+  function makePts(rm, px, py, R, tf, k, shift, X, Y) {
+    for (var i = 0; i < N; i++) {
+      var j = shift ? (i + shift) % N : i, rad = rm[j] * R * k, lx = COS[i] * rad, ly = SIN[i] * rad;
+      if (tf) {
+        var a = lx * tf.ux + ly * tf.uy, b = -lx * tf.uy + ly * tf.ux; a *= tf.s; b /= tf.s;
+        lx = a * tf.ux - b * tf.uy; ly = a * tf.uy + b * tf.ux; lx *= tf.sx; ly *= tf.sy;
+      }
+      X[i] = px + lx; Y[i] = py + ly + (tf ? tf.dy : 0);
+    }
+  }
+  function faceInk(st) {
+    var d = st === S ? DS : D(st);
+    if (st.style === "gel" || st.style === "ink") return "rgba(24,14,48,0.88)";
+    return d.light ? "rgba(25,15,45,0.85)" : "rgba(255,255,255,0.92)";
+  }
+  function drawBody(g, st, rm, px, py, R, h, tf, sc, tm, tint) {
+    var d = st === S ? DS : D(st), glowing = st.blend === "glow", cyy = py + (tf ? tf.dy : 0), h2 = h + 45, X = XA, Y = YA, k;
+    var c = function (hh, L, a) { return pcol(hh, L, a, st, tint, d); }, lit = d.light ? { light: false, A: d.A, B: d.B } : d;
+    var cb = d.light ? function (hh, L, a) { return pcol(hh, 14 + L * 0.8, Math.min(1, a * 1.05), st, tint, lit); } : c; /* the filling stays bright on paper, only lines are darkened */
+    g.save(); g.lineJoin = "round"; g.lineCap = "round"; g.globalAlpha = 1;
+    makePts(rm, px, py, R, tf, 1, 0, X, Y);
+    if (st.style === "gel" || st.style === "ink") {
+      var ink = st.style === "ink";
+      g.save();
+      if (!ink && glowing && st.glow > 0.02) { g.shadowColor = c(h, 60, 0.85); g.shadowBlur = Math.min(140, 46 * st.glow * (R / 150)) * sc; }
+      var gr = g.createRadialGradient(px - R * 0.35, cyy - R * 0.42, R * 0.08, px, cyy, R * 1.3);
+      if (ink) { gr.addColorStop(0, cb(h, 74, 1)); gr.addColorStop(0.45, cb(h, 64, 1)); gr.addColorStop(1, cb(h2, 50, 1)); }
+      else { gr.addColorStop(0, cb(h, 82, 0.96)); gr.addColorStop(0.5, cb(h, 62, 0.95)); gr.addColorStop(1, cb(h2, 42, 0.95)); }
+      g.fillStyle = gr; bodyPath(g, X, Y); g.fill(); g.restore();
+      if (!ink) {
+        g.save(); bodyPath(g, X, Y); g.clip();
+        var b2 = g.createRadialGradient(px, cyy + R * 0.6, 0, px, cyy + R * 0.6, R);
+        b2.addColorStop(0, cb(h2, 72, 0.5)); b2.addColorStop(1, cb(h2, 72, 0));
+        g.fillStyle = b2; g.fillRect(px - R * 2, cyy - R * 2, R * 4, R * 4);
+        var sh = g.createRadialGradient(px + R * 0.5, cyy + R * 0.55, R * 0.2, px + R * 0.3, cyy + R * 0.3, R * 1.4);
+        sh.addColorStop(0, "rgba(10,5,40,0)"); sh.addColorStop(1, "rgba(10,5,40,0.3)");
+        g.fillStyle = sh; g.fillRect(px - R * 2, cyy - R * 2, R * 4, R * 4);
+        if (st.cells > 0.02) {
+          var cl = st.cells, nx = px + Math.sin(tm * 0.4) * R * 0.12, ny = cyy + Math.cos(tm * 0.33) * R * 0.1 + R * 0.05;
+          var ng = g.createRadialGradient(nx, ny, 0, nx, ny, R * 0.5);
+          ng.addColorStop(0, cb(h + 20, 88, 0.5 * Math.min(1, cl))); ng.addColorStop(1, cb(h + 20, 88, 0));
+          g.fillStyle = ng; g.beginPath(); g.arc(nx, ny, R * 0.5, 0, TAU); g.fill();
+          var ns = Math.round(2 + cl * 2);
+          for (k = 0; k < ns; k++) {
+            var up = (tm * (0.05 + 0.014 * k) + k * 0.37) % 1, side = k % 2 ? 1 : -1; /* fizz that rises on both sides of the face */
+            g.fillStyle = cb(h + 60, 90, 0.42 * Math.min(1.2, cl) * Math.sin(Math.PI * up)); g.beginPath();
+            g.arc(px + side * R * (0.68 + 0.08 * Math.sin(tm * 0.7 + k * 2.1)), cyy + R * (0.78 - 1.35 * up), R * (0.03 + 0.017 * (k % 3)), 0, TAU); g.fill();
+          }
+        }
+        /* light gathers along the lower edge and slides over the top one, as it does in real jelly */
+        [[-0.05, -0.075, cb(h2 + 20, 84, 0.34)], [-0.11, -0.16, cb(h2, 78, 0.2)], [0.035, 0.05, "rgba(255,255,255,0.3)"]].forEach(function (e) {
+          g.save(); g.translate(R * e[0], R * e[1]); bodyPath(g, X, Y); g.rect(px - R * 3, cyy - R * 3, R * 6, R * 6); g.fillStyle = e[2]; g.fill("evenodd"); g.restore();
+        });
+        g.restore();
+      }
+      g.strokeStyle = c(h2, ink ? 30 : 86, (ink ? 1 : 0.55) * Math.min(1, st.outline)); g.lineWidth = R * (ink ? 0.022 : 0.016) * st.outline;
+      bodyPath(g, X, Y); g.stroke();
+      g.save(); g.translate(px - R * 0.38, cyy - R * 0.5); g.rotate(-0.55);
+      g.fillStyle = ink ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.5)"; g.beginPath(); g.ellipse(0, 0, R * 0.2, R * 0.095, 0, 0, TAU); g.fill();
+      g.restore();
+      g.fillStyle = "rgba(255,255,255,0.4)"; g.beginPath(); g.arc(px - R * 0.12, cyy - R * 0.66, R * 0.035, 0, TAU); g.fill();
+    } else if (st.style === "aurora") {
+      var ks = [1, 0.84, 0.68, 0.52], shf = [0, 9, 19, 31], L;
+      g.globalCompositeOperation = glowing ? "lighter" : "source-over";
+      for (L = 3; L >= 0; L--) {
+        makePts(rm, px, py, R, tf, ks[L], shf[L], X, Y);
+        var hl = h + L * 32, ag = g.createRadialGradient(px, cyy, R * 0.1 * ks[L], px, cyy, R * 1.05 * ks[L]);
+        ag.addColorStop(0, c(hl, 70, 0.06)); ag.addColorStop(0.7, c(hl, 62, glowing ? 0.17 : 0.15)); ag.addColorStop(1, c(hl + 20, 58, glowing ? 0.36 : 0.32));
+        g.save();
+        if (L === 0 && glowing && st.glow > 0.02) { g.shadowColor = c(h, 60, 0.7); g.shadowBlur = Math.min(140, 36 * st.glow * (R / 150)) * sc; }
+        g.fillStyle = ag; bodyPath(g, X, Y); g.fill(); g.restore();
+        g.strokeStyle = c(hl + 10, 78, Math.max(0.2, 0.75 - L * 0.13) * Math.min(1, st.outline)); g.lineWidth = R * 0.012 * st.outline; g.stroke();
+      }
+    } else {
+      var wk = [1, 0.78, 0.58, 0.4], W2;
+      g.globalCompositeOperation = glowing ? "lighter" : "source-over";
+      for (W2 = 3; W2 >= 0; W2--) {
+        makePts(rm, px, py, R, tf, wk[W2], 0, X, Y); bodyPath(g, X, Y);
+        if (W2 === 0) {
+          if (st.glow > 0.02) { g.strokeStyle = c(h, 62, 0.1); g.lineWidth = R * 0.09 * st.glow; g.stroke(); g.strokeStyle = c(h, 66, 0.2); g.lineWidth = R * 0.035 * Math.min(2, st.glow); g.stroke(); }
+          g.strokeStyle = c(h, 82, 0.96); g.lineWidth = R * 0.016 * st.outline; g.stroke();
+        } else { g.strokeStyle = c(h + W2 * 24, 70, 0.44 - W2 * 0.08); g.lineWidth = R * 0.01 * st.outline; g.stroke(); }
+      }
+    }
+    g.restore();
+  }
+  function newFace() { return { open: 1, eyeS: 1, curve: 0, mo: 0, happy: 0, angry: 0, shy: 0, gx: 0, gy: 0, tear: 0, heartE: 0, starE: 0, spiral: 0, tongue: 0, wink: 0, smirk: 0, sadBrow: 0, oh: 0, tp: 0, spin: 0 }; }
+  function paintSpiral(g, x, y, r, ph) {
+    var n = 36, i; g.beginPath();
+    for (i = 0; i <= n; i++) { var u = i / n, a = u * TAU * 2.6 + ph, rad = r * u, qx = x + Math.cos(a) * rad, qy = y + Math.sin(a) * rad; if (i) g.lineTo(qx, qy); else g.moveTo(qx, qy); }
+    g.stroke();
+  }
+  function drawFace(g, ink, px, py, R, f, tl, mouth) {
+    g.save(); g.translate(px, py); g.rotate(tl || 0); g.lineCap = "round"; g.lineJoin = "round";
+    var ex = R * 0.31, ey = -R * 0.08, ew = R * 0.105 * f.eyeS, op = clamp(f.open, 0, 1.3), s, x, y, eh, k;
+    var alt = Math.max(f.heartE, f.spiral);
+    for (s = -1; s <= 1; s += 2) {
+      x = s * ex + f.gx * R * 0.07; y = ey + f.gy * R * 0.05; g.fillStyle = ink; g.strokeStyle = ink;
+      var wk = s === 1 ? f.wink : 0, plain = (1 - f.happy) * (1 - alt) * (1 - wk);
+      if (plain > 0.02) {
+        g.globalAlpha = plain;
+        if (op < 0.18) { g.lineWidth = R * 0.04; g.beginPath(); g.moveTo(x - ew, y); g.quadraticCurveTo(x, y + ew * 0.55, x + ew, y); g.stroke(); }
+        else {
+          eh = ew * 1.3 * op; g.beginPath(); g.ellipse(x, y, ew, eh, 0, 0, TAU); g.fill();
+          g.fillStyle = "rgba(255,255,255,0.92)";
+          if (f.starE > 0.3) { g.save(); g.translate(x - ew * 0.28, y - eh * 0.3); g.rotate(f.spin * 0.5); paintStar(g, ew * 0.62); g.restore(); }
+          else { g.beginPath(); g.arc(x - ew * 0.3, y - eh * 0.32, ew * 0.3, 0, TAU); g.fill(); }
+        }
+      }
+      var hp = f.happy * (1 - alt) + wk * (1 - alt);
+      if (hp > 0.02) { g.globalAlpha = Math.min(1, hp); g.strokeStyle = ink; g.lineWidth = R * 0.045; g.beginPath(); g.arc(x, y + ew * 0.55, ew, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      if (f.heartE > 0.02) { g.globalAlpha = f.heartE; g.fillStyle = "rgb(255,60,110)"; g.save(); g.translate(x, y + ew * 0.1); paintHeart(g, ew * 1.45 * (1 + 0.12 * Math.sin(f.spin * 2))); g.restore(); }
+      if (f.spiral > 0.02) { g.globalAlpha = f.spiral; g.strokeStyle = ink; g.lineWidth = R * 0.03; paintSpiral(g, x, y, ew * 1.6, f.spin * 1.5 * s); }
+      g.globalAlpha = 1;
+      var br = f.angry - f.sadBrow;
+      if (Math.abs(br) > 0.05) {
+        g.globalAlpha = Math.min(1, Math.abs(br) * 1.3) * (1 - alt * 0.7); g.strokeStyle = ink; g.lineWidth = R * 0.04;
+        var inX = x - s * ew * 1.25, outX = x + s * ew * 1.25, yb = y - R * 0.17;
+        g.beginPath(); g.moveTo(outX, yb - br * R * 0.06); g.lineTo(inX, yb + br * R * 0.06); g.stroke(); g.globalAlpha = 1;
+      }
+      if (f.tear > 0.02) {
+        for (k = 0; k < 2; k++) {
+          var ph = (f.tp + k * 0.5) % 1, ty = y + ew * 1.5 + ph * R * 0.4, ta = Math.min(1, f.tear * 1.4 * (1 - ph * 0.7)) * Math.min(1, ph * 8);
+          g.globalAlpha = ta; g.fillStyle = "rgba(150,210,255,0.95)"; g.beginPath(); g.moveTo(x, ty - R * 0.06); g.quadraticCurveTo(x + R * 0.05, ty + R * 0.02, x, ty + R * 0.06); g.quadraticCurveTo(x - R * 0.05, ty + R * 0.02, x, ty - R * 0.06); g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+      var bl = Math.max(f.shy * 0.5, f.happy * 0.45, f.heartE * 0.6);
+      if (bl > 0.02) { g.fillStyle = "rgba(255,80,130," + (0.34 * bl) + ")"; g.beginPath(); g.ellipse(s * ex * 1.18, ey + R * 0.2, R * 0.09, R * 0.05, 0, 0, TAU); g.fill(); }
+    }
+    if (mouth) {
+      var my = R * 0.2, mw = R * (0.15 + 0.03 * f.mo), cc = f.curve * R * 0.2, mo = f.mo * R * 0.5, sm = f.smirk * R * 0.045, oa = clamp(f.oh, 0, 1);
+      g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = R * 0.04;
+      if (oa > 0.05) { g.globalAlpha = oa; g.beginPath(); g.ellipse(0, my + R * 0.04, R * 0.065 * oa, R * 0.095 * oa, 0, 0, TAU); g.fill(); }
+      g.globalAlpha = 1 - oa;
+      if (g.globalAlpha > 0.02) {
+        g.beginPath(); g.moveTo(-mw, my + sm);
+        if (mo > R * 0.04) {
+          g.quadraticCurveTo(0, my + cc, mw, my - sm); g.quadraticCurveTo(0, my + Math.max(cc, 0) + mo * 1.05, -mw, my + sm); g.fill();
+          if (f.tongue > 0.05) { g.fillStyle = "rgba(255,105,140," + (0.95 * f.tongue) + ")"; g.beginPath(); g.ellipse(mw * 0.15, my + Math.max(cc, 0) * 0.5 + mo * 0.4, mw * 0.45, mo * 0.2, 0, 0, TAU); g.fill(); }
+        } else { g.quadraticCurveTo(0, my + cc, mw, my - sm); g.stroke(); }
+      }
+      g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+  function paintHeart(g, s) {
+    g.beginPath(); g.moveTo(0, s * 0.35); g.bezierCurveTo(-s * 1.1, -s * 0.3, -s * 0.5, -s * 1.05, 0, -s * 0.45);
+    g.bezierCurveTo(s * 0.5, -s * 1.05, s * 1.1, -s * 0.3, 0, s * 0.35); g.fill();
+  }
+  function paintStar(g, s) {
+    g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(0, 0, s, 0); g.quadraticCurveTo(0, 0, 0, s); g.quadraticCurveTo(0, 0, -s, 0); g.quadraticCurveTo(0, 0, 0, -s); g.fill();
+  }
+  function emit(type, x, y, n, spread) {
+    for (var i = 0; i < n && parts.length < 140; i++) {
+      var life = type === "z" ? 2.6 : type === "note" ? 2.2 : type === "puff" ? 1.4 : 1.5 + Math.random() * 0.8;
+      parts.push({ t: type, x: x + rr(-1, 1) * (spread || 0), y: y, vx: rr(-25, 25), vy: type === "drop" ? rr(-10, 10) : rr(-70, -30), g: type === "drop" ? 260 : -6, life: life, max: life, s: rr(0.7, 1.2), h: hue + rr(-40, 40), rot: rr(-0.4, 0.4) });
+    }
+  }
+  function drawParts(dt, ink) {
+    if (!parts.length) return;
+    var d = DS, fs = Math.max(12, R0 * 0.13);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i]; p.life -= dt;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      var a = clamp(Math.min(p.life / p.max * 1.8, (p.max - p.life) * 5), 0, 1), s = fs * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = a;
+      if (p.t === "z") { ctx.fillStyle = d.light ? "rgba(70,70,150,1)" : "rgba(190,200,255,1)"; ctx.font = "700 " + (s * (1 + (1 - p.life / p.max) * 0.8)) + "px \"Bagel Fat One\", system-ui, sans-serif"; ctx.fillText("z", 0, 0); }
+      else if (p.t === "note") { ctx.fillStyle = pcol(p.h, 74, 1); ctx.font = "700 " + (s * 1.3) + "px system-ui, sans-serif"; ctx.fillText("\u266A", 0, 0); }
+      else if (p.t === "heart") { ctx.fillStyle = "hsl(340,90%," + (d.light ? 52 : 68) + "%)"; paintHeart(ctx, s * 0.5); }
+      else if (p.t === "star") { ctx.fillStyle = pcol(p.h, 80, 1); paintStar(ctx, s * 0.55); }
+      else if (p.t === "puff") { ctx.fillStyle = d.light ? "rgba(90,80,110,0.45)" : "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.arc(0, 0, s * (0.35 + (1 - p.life / p.max) * 0.5), 0, TAU); ctx.fill(); }
+      else if (p.t === "drop") { ctx.fillStyle = d.light ? "rgba(40,120,200,0.9)" : "rgba(150,210,255,0.95)"; ctx.beginPath(); ctx.moveTo(0, -s * 0.5); ctx.quadraticCurveTo(s * 0.45, s * 0.15, 0, s * 0.4); ctx.quadraticCurveTo(-s * 0.45, s * 0.15, 0, -s * 0.5); ctx.fill(); }
+      else if (p.t === "q") { ctx.fillStyle = pcol(p.h + 90, 76, 1); ctx.font = "700 " + (s * 1.2) + "px \"Bagel Fat One\", system-ui, sans-serif"; ctx.fillText("?", 0, 0); }
+      else { ctx.fillStyle = pcol(p.h, 76, 1); ctx.beginPath(); ctx.arc(0, 0, s * 0.12, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* small picture of a look, for the preset cards. t moves it along while the pointer is over the card. */
+  function thumb(c, st, t) {
+    t = t || 0;
+    var g = c.getContext("2d"), w = c.width, h = c.height, d = D(st), R = h * 0.35, rm = new Float32Array(N), i, th, q, by = h * (0.52 - 0.05 * Math.abs(Math.sin(t * 5)));
+    g.globalCompositeOperation = "source-over"; g.fillStyle = "rgb(" + d.bg.join(",") + ")"; g.fillRect(0, 0, w, h);
+    q = g.createRadialGradient(w / 2, h * 0.55, 0, w / 2, h * 0.55, w * 0.62); FALL.forEach(function (f) { q.addColorStop(f[0], pcol(300, d.light ? 104 : 46, 0.5 * f[1], st, null, d)); }); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    var sp = clamp(st.spikes, 0, 1);
+    for (i = 0; i < N; i++) {
+      th = i * STEP;
+      rm[i] = 1 + 0.06 * Math.sin(3 * th + 1 + t * 3) + 0.045 * Math.sin(5 * th - t * 4) + 0.03 * Math.sin(2 * th + 2 + t * 2) + sp * 0.3 * (Math.pow(Math.abs(Math.sin(6 * th)), 6) - 0.31);
+    }
+    drawBody(g, st, rm, w / 2, by, R, 300 + t * 50, null, 0.4, 3 + t * 2, null);
+    var tf2 = newFace(); tf2.open = 0.9; tf2.curve = 0.7; tf2.mo = t ? 0.35 : 0.15; if (st.face !== "none") drawFace(g, faceInk(st), w / 2, by, R, tf2, t ? 0.09 * Math.sin(t * 5) : 0, st.face !== "eyes");
+  }
+  /* the blob pulling the face of one mood, for the mood and personality buttons */
+  function moodPic(c, name) {
+    var g = c.getContext("2d"), m = MOODS[name], w = c.width, h = c.height, R = h * 0.37, rm = new Float32Array(N), f = newFace(), i, th, by = h * 0.52;
+    g.clearRect(0, 0, w, h);
+    for (i = 0; i < N; i++) { th = i * STEP; rm[i] = m.puff * (1 + 0.035 * Math.sin(3 * th + 1) + 0.022 * Math.sin(5 * th) + m.spike * 0.24 * (Math.pow(Math.abs(Math.sin(6 * th)), 6) - 0.31)); }
+    Object.keys(f).forEach(function (k) { if (k in m) f[k] = m[k]; }); f.tp = 0.3;
+    drawBody(g, UIST, rm, w / 2, by, R, 300, { ux: 1, uy: 0, s: 1, sx: 1 + m.sag * 0.6, sy: 1 - m.sag, dy: m.sag * R * 0.6 }, 0.4, 3, m.w ? { h: m.hue, w: Math.max(0.6, m.w) } : null);
+    drawFace(g, "rgba(24,14,48,0.9)", w / 2, by + m.sag * R * 0.6, R, f, 0, true);
+  }
+  var UIST = null, faces = [], hovC = null;
+  function playOnHover(b, c, st) {
+    b.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse" || hovC === c) return; hovC = c; var t0 = performance.now();
+      (function step(n) { if (hovC !== c) return; thumb(c, st, Math.max(0.001, (n - t0) / 1000)); requestAnimationFrame(step); })(t0);
+    });
+    b.addEventListener("pointerleave", function () { if (hovC === c) { hovC = null; thumb(c, st); } });
+  }
+
+  /* ================= small DOM helpers ================= */
+  var NS = "http://www.w3.org/2000/svg";
+  function icon(d, fill) {
+    var s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ico"); s.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", d);
+    if (fill) p.setAttribute("fill", "currentColor");
+    else { p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.8"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); }
+    s.appendChild(p); return s;
+  }
+  var IC = {
+    sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6",
+    music: "M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z",
+    looks: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z",
+    mood: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM8.5 10h.01M15.5 10h.01M8 14.5c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2",
+    motion: "M3 12c2-7 4-7 6 0s4 7 6 0 4-7 6 0",
+    canvas: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6",
+    screen: "M3 4h18v12H3zM8 20h8M12 16v4",
+    play: "M7 4l13 8-13 8z", pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+    prev: "M18 5v14L8 12zM6 5v14", next: "M6 5v14l10-7zM18 5v14",
+    plus: "M12 5v14M5 12h14"
+  };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function mkBtn(text, cls) { var b = el("button", cls || "btn", text); b.type = "button"; return b; }
+  var tipN = 0;
+  function info(text) {
+    var id = "tip" + (++tipN), b = el("button", "i", "i"), t = el("div", "tip", text);
+    b.type = "button"; b.setAttribute("aria-label", "What does this do?"); b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", id); t.id = id;
+    b.addEventListener("click", function () { var on = t.classList.toggle("show"); b.setAttribute("aria-expanded", String(on)); });
+    return { b: b, t: t };
+  }
+  function labelTop(text, forId, tipText) {
+    var top = el("div", "top"), l = el("label", null, text), i = info(tipText), lf = el("span", "lft");
+    if (forId) l.htmlFor = forId; lf.appendChild(l); lf.appendChild(i.b); top.appendChild(lf); return { top: top, tip: i.t };
+  }
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("on"); clearTimeout(toast.t);
+    toast.t = setTimeout(function () { toastEl.classList.remove("on"); }, 2400);
+  }
+  function paint(inp) { inp.style.setProperty("--p", ((inp.value - inp.min) / (inp.max - inp.min) * 100) + "%"); }
+
+  var tabsEl = $("tabs"), pagesEl = $("pages"), tabList = [];
+  function addPage(id, label, ic) {
+    var t = el("button", "tab"), pg = el("div", "page");
+    t.type = "button"; t.setAttribute("role", "tab"); t.id = "tab-" + id; t.setAttribute("aria-controls", "page-" + id);
+    t.appendChild(icon(ic)); t.appendChild(el("span", null, label));
+    pg.id = "page-" + id; pg.setAttribute("role", "tabpanel"); pg.setAttribute("aria-labelledby", t.id);
+    t.addEventListener("click", function () { showTab(id); });
+    t.addEventListener("keydown", function (e) {
+      var i = tabList.findIndex(function (x) { return x.id === id; }), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+      if (n == null) return; e.preventDefault(); n = (n + tabList.length) % tabList.length; showTab(tabList[n].id); tabList[n].t.focus();
+    });
+    tabsEl.appendChild(t); pagesEl.appendChild(pg); tabList.push({ id: id, t: t, pg: pg }); return pg;
+  }
+  function showTab(id) {
+    tabList.forEach(function (x) { var on = x.id === id; x.t.setAttribute("aria-selected", String(on)); x.t.tabIndex = on ? 0 : -1; x.pg.classList.toggle("on", on); });
+    pagesEl.scrollTop = 0;
+  }
+  function sec(pg, title, sub, plain) {
+    var s = el("section", "sec"), h = el("div", "sh"); h.appendChild(el("h3", null, title)); if (sub) h.appendChild(el("p", null, sub)); s.appendChild(h);
+    var b = plain ? el("div", "sbody") : el("div", "card"); if (plain) { b.style.display = "flex"; b.style.flexDirection = "column"; b.style.gap = "10px"; } s.appendChild(b); pg.appendChild(s); return b;
+  }
+  var pMusic = addPage("music", "Music", IC.music), pLooks = addPage("looks", "Looks", IC.looks), pMood = addPage("mood", "Mood", IC.mood),
+      pMotion = addPage("motion", "Motion", IC.motion), pCanvas = addPage("canvas", "Canvas", IC.canvas), pWall = addPage("wall", "Wallpaper", IC.screen);
+  var mini = el("canvas"), miniG = mini.getContext("2d"); mini.width = mini.height = 136; mini.setAttribute("aria-hidden", "true");
+  ddb.appendChild(mini); ddb.appendChild(document.createTextNode("Controls"));
+  /* the title: one jelly letter at a time */
+  var word = $("word");
+  function setWord(text) {
+    var n = 0; word.textContent = ""; word.setAttribute("role", "heading"); word.setAttribute("aria-level", "1"); word.setAttribute("aria-label", text);
+    text.split(" ").forEach(function (w, i) { if (i) word.appendChild(document.createTextNode(" ")); var g = el("em"); w.split("").forEach(function (ch) { var l = el("i", null, ch); l.style.setProperty("--i", n++); g.appendChild(l); }); word.appendChild(g); });
+    if (ready) paintWord();
+  }
+  function paintWord() {
+    var ls = word.querySelectorAll("i"), flat = { light: false, A: DS.A, B: DS.B }, L = DS.light ? 44 : 66;
+    ls.forEach(function (l, i) { var h = -90 + 180 * i / Math.max(1, ls.length - 1), c = function (v) { return pcol(h, v, 1, S, null, flat); }; l.style.setProperty("--candy", "linear-gradient(" + c(L + 24) + " 10%," + c(L + 8) + " 46%," + c(L) + " 74%," + c(L - 6) + ")"); });
+  }
+  /* everything drawn from the palette that does not change every frame */
+  function paintParts() {
+    var flat = { light: false, A: DS.A, B: DS.B };
+    tabList.forEach(function (x, i) { x.t.style.setProperty("--bean", pcol(-90 + 180 * i / Math.max(1, tabList.length - 1), 70, 1, S, null, flat)); });
+    UIST = pick(S, DEF, {}); UIST.style = "gel"; UIST.glow = 0; UIST.blend = "normal"; UIST.cells = 0.5; UIST.outline = 1; UIST.bg = "#05050d";
+    paintWord(); mkSprites(); faces.forEach(function (f) { f(); });
+  }
+
+  var syncs = [], xf = function (v) { return v.toFixed(2) + "x"; }, pc = function (v) { return Math.round(v) + "%"; };
+  function addSlider(bodyEl, store, c) {
+    var row = el("div", "row"), lt = labelTop(c.label, "s-" + c.key, c.tip), out = el("output");
+    out.htmlFor = "s-" + c.key; lt.top.appendChild(out);
+    var inp = el("input"); inp.type = "range"; inp.id = "s-" + c.key; inp.min = c.min; inp.max = c.max; inp.step = c.step;
+    row.appendChild(lt.top); row.appendChild(inp);
+    if (c.lo) { var e = el("div", "ends"); e.appendChild(el("span", null, c.lo)); e.appendChild(el("span", null, c.hi)); row.appendChild(e); }
+    row.appendChild(lt.tip); bodyEl.appendChild(row);
+    var f = c.fmt || function (v) { return String(Math.round(v * 100) / 100); };
+    function sync() { inp.value = store[c.key]; out.textContent = f(store[c.key]); paint(inp); }
+    inp.addEventListener("input", function () { store[c.key] = parseFloat(inp.value); out.textContent = f(store[c.key]); paint(inp); curPreset = null; if (c.on) c.on(); });
+    syncs.push(sync);
+  }
+  function addSwitch(bodyEl, store, key, text, tipText, on) {
+    var row = el("div", "row"), line = el("div", "swrow"), lab = el("label"), inp = el("input"), i = info(tipText);
+    inp.type = "checkbox"; inp.className = "switch"; lab.appendChild(inp); lab.appendChild(el("span", null, text));
+    line.appendChild(lab); line.appendChild(i.b); row.appendChild(line); row.appendChild(i.t); bodyEl.appendChild(row);
+    inp.addEventListener("change", function () { store[key] = inp.checked; if (on) on(); });
+    syncs.push(function () { inp.checked = !!store[key]; });
+  }
+  function addSeg(bodyEl, store, key, text, tipText, options, on) {
+    var row = el("div", "row"), lt = labelTop(text, null, tipText), seg2 = el("div", "seg"), btns = [];
+    seg2.setAttribute("role", "group"); seg2.setAttribute("aria-label", text);
+    options.forEach(function (o) {
+      var b = mkBtn(o[1], null); b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () { store[key] = o[0]; sync(); if (on) on(); }); seg2.appendChild(b); btns.push([o[0], b]);
+    });
+    function sync() { btns.forEach(function (p) { p[1].setAttribute("aria-pressed", String(String(p[0]) === String(store[key]))); }); }
+    row.appendChild(lt.top); row.appendChild(seg2); row.appendChild(lt.tip); bodyEl.appendChild(row); syncs.push(sync);
+  }
+  function btnRow(buttons, tipText) {
+    var row = el("div", "row"), line = el("div", "btnrow"), i = info(tipText);
+    buttons.forEach(function (b) { line.appendChild(b); }); line.appendChild(i.b); row.appendChild(line); row.appendChild(i.t); return row;
+  }
+  function applyUI() { syncs.forEach(function (f) { f(); }); }
+  var curPreset = "Jelly Bean Joy";
+
+  /* ================= MOOD tab ================= */
+  var cNowMood = sec(pMood, "Right now", "How it feels this second. It changes by itself.", true);
+  var mcard = el("div", "mc"), mnm = el("div", "nm"), mdot = el("span", "dot"), mname = el("span", null, "Mellow"), mblurb = el("p", null, BLURB.Mellow), mhear = el("p", "hear"), mt = el("div", "mt"), bars = {};
+  mnm.appendChild(mdot); mnm.appendChild(mname); mcard.appendChild(mnm); mcard.appendChild(mblurb); mcard.appendChild(mhear); mhear.hidden = true;
+  [["E", "Energy", ""], ["V", "Happiness", "b2"], ["A", "Irritation", "warm"], ["F", "Affection", ""]].forEach(function (m) {
+    var b = el("div", "bar " + m[2]), f = el("i"); b.appendChild(f); mt.appendChild(el("span", null, m[1])); mt.appendChild(b); bars[m[0]] = f;
+  });
+  mcard.appendChild(mt); cNowMood.appendChild(mcard);
+  var actGrid = el("div", "moods");
+  var ACTS = [
+    ["Treat", function () { M.V = clamp(M.V + 0.35, -1, 1); M.aff = clamp(M.aff + 0.25, 0, 1); M.annoy *= 0.4; M.excite += 0.3; M.fear *= 0.3; setFx("Love", 2500); emit("heart", bp.x, bp.y - R0, 5, R0 * 0.4); boop(); toast("Yum"); }],
+    ["Tease", function () { M.annoy = clamp(M.annoy + 0.35 + 0.3 * (1 - S.patience / 100), 0, 1.2); M.V -= 0.2; emit("puff", bp.x, bp.y - R0, 3, R0 * 0.4); grr(); toast("Hey!"); }],
+    ["Lullaby", function () { M.excite = 0; M.eOff -= 0.45; M.E *= 0.5; M.annoy *= 0.3; M.idle += 40; toast("Shhh"); }],
+    ["Boo!", function () { scare(0.8); toast("Boo!"); }]
+  ];
+  ACTS.forEach(function (a) { var b = el("button", "mood", a[0]); b.type = "button"; b.addEventListener("click", function () { initAudio(); a[1](); }); actGrid.appendChild(b); });
+  cNowMood.appendChild(actGrid);
+  addSwitch(cNowMood, S, "label", "Show mood label", "Shows a small label under the blob that says how it feels. Turn it off for a clean picture. The Aa button at the top of this panel and the L key do the same.", function () { tagEl.classList.toggle("off", !S.label); });
+
+  var PERS = [
+    { n: "Sunny Puppy", m: "Playful", d: "Warm and bouncy", s: { live: 70, bold: 85, affection: 90, patience: 75, moody: 20, curious: 75, taste: "all" } },
+    { n: "Grumpy Cat", m: "Grumpy", d: "Tolerates you", s: { live: 35, bold: 65, affection: 25, patience: 15, moody: 60, curious: 40, taste: "calm" } },
+    { n: "Shy Ghost", m: "Shy", d: "Hides from you", s: { live: 40, bold: 8, affection: 55, patience: 70, moody: 45, curious: 70, taste: "calm" } },
+    { n: "Sleepy Bear", m: "Sleepy", d: "Naps a lot", s: { live: 8, bold: 50, affection: 80, patience: 90, moody: 10, curious: 25, taste: "bass" } },
+    { n: "Hyper Sprite", m: "Wild", d: "Cannot sit still", s: { live: 95, bold: 80, affection: 50, patience: 30, moody: 70, curious: 90, taste: "wild" } },
+    { n: "Drama Queen", m: "Sad", d: "Big feelings", s: { live: 60, bold: 60, affection: 70, patience: 20, moody: 95, curious: 55, taste: "treble" } }
+  ];
+  var cPers = sec(pMood, "Pick a personality", "A quick starting point for its temperament. Fine-tune below.", true), pg2 = el("div", "vibes"); cPers.appendChild(pg2);
+  PERS.forEach(function (v) {
+    var b = el("button", "vibe"), pic = el("canvas"); b.type = "button"; pic.width = pic.height = 100; b.appendChild(pic); b.appendChild(el("b", null, v.n)); b.appendChild(el("span", null, v.d));
+    faces.push(function () { moodPic(pic, v.m); });
+    b.addEventListener("click", function () { Object.keys(v.s).forEach(function (k) { S[k] = v.s[k]; }); curPreset = null; applyUI(); markPreset(); toast(v.n); }); pg2.appendChild(b);
+  });
+  var cTemp = sec(pMood, "Temperament", "Who it is when nobody is doing anything to it.");
+  addSlider(cTemp, S, { key: "live", label: "Liveliness", min: 0, max: 100, step: 1, lo: "Sleepy head", hi: "Bundle of energy", fmt: pc, tip: "How much energy it has when nothing is happening. Low means it dozes off. High means it is always up for something." });
+  addSlider(cTemp, S, { key: "bold", label: "Boldness", min: 0, max: 100, step: 1, lo: "Shy", hi: "Bold", fmt: pc, tip: "Shy blobs hide from your pointer and startle easily. Bold ones come over to say hello." });
+  addSlider(cTemp, S, { key: "affection", label: "Affection", min: 0, max: 100, step: 1, lo: "Aloof", hi: "Cuddly", fmt: pc, tip: "How quickly it warms up when you stroke it or hold it still. Cuddly blobs purr." });
+  addSlider(cTemp, S, { key: "patience", label: "Patience", min: 0, max: 100, step: 1, lo: "Short fuse", hi: "Saint", fmt: pc, tip: "How many pokes and shakes it takes before it gets grumpy, and how fast it cools down again." });
+  addSlider(cTemp, S, { key: "moody", label: "Moodiness", min: 0, max: 100, step: 1, lo: "Steady", hi: "Dramatic", fmt: pc, tip: "How often its mood swings for no reason at all. 0 means it only reacts to what you do." });
+  addSlider(cTemp, S, { key: "curious", label: "Curiosity", min: 0, max: 100, step: 1, lo: "Uninterested", hi: "Nosy", fmt: pc, tip: "How much it watches your pointer and looks around when it is quiet." });
+  addSeg(cTemp, S, "taste", "Music taste", "What kind of music cheers it up. Bass likes drums and low notes. Sparkle likes high, bright sounds. Calm gets grumpy when the music is loud. Loud loves it.",
+    [["all", "Anything"], ["bass", "Bass"], ["treble", "Sparkle"], ["calm", "Calm"], ["wild", "Loud"]]);
+  addSwitch(cTemp, S, "feel", "Feels the song", "It listens to the kind of song that is playing (its speed, weight, brightness and whether it sounds sad or happy) and feels it. A slow sad song makes it cry. Techno makes it go wild. Calm music makes it dreamy.");
+  addSlider(cTemp, S, { key: "empathy", label: "Song empathy", min: 0, max: 1, step: 0.05, lo: "Its own mind", hi: "Feels everything", fmt: xf, tip: "How strongly the song decides its mood, compared with its own temperament and taste. Low means it mostly does its own thing." });
+  var cSet = sec(pMood, "Set the mood", "Tap a mood to put it there right now.");
+  var mgrid = el("div", "moods"), moodBtns = {};
+  MOOD_LIST.forEach(function (n) {
+    var b = el("button", "mood"), pic = el("canvas"); b.type = "button"; b.setAttribute("aria-pressed", "false"); pic.width = 108; pic.height = 100;
+    b.appendChild(pic); b.appendChild(el("span", null, n)); faces.push(function () { moodPic(pic, n); });
+    b.addEventListener("click", function () { initAudio(); forceMood(n); }); mgrid.appendChild(b); moodBtns[n] = b;
+  });
+  cSet.appendChild(mgrid);
+  addSwitch(cSet, LK, "hold", "Keep this mood", "Locks the blob in the mood you tapped, so music and touch do not change it. Turn it off to let it feel things again.");
+  var cFace = sec(pMood, "Face and feelings", "How its mood shows.");
+  addSeg(cFace, S, "face", "Face", "Full shows eyes and a mouth. Eyes only hides the mouth. None leaves a plain shape.", [["full", "Eyes and mouth"], ["eyes", "Eyes only"], ["none", "None"]]);
+  addSlider(cFace, S, { key: "tint", label: "Mood colours", min: 0, max: 1, step: 0.05, fmt: xf, tip: "How much its mood tints its colour. Grumpy turns red, sleepy turns blue. 0 keeps your palette as it is." });
+  addSlider(cFace, S, { key: "sparkles", label: "Mood sparkles", min: 0, max: 2, step: 0.05, fmt: xf, tip: "The little hearts, stars, sleepy z's and sweat drops that float off it. 0 turns them off." });
+  syncs.push(function () { tagEl.classList.toggle("off", !S.label); $("labB").setAttribute("aria-pressed", String(S.label)); });
+
+  /* ================= MOTION tab ================= */
+  var cBody = sec(pMotion, "Body", "How the jelly behaves.");
+  addSlider(cBody, S, { key: "size", label: "Blob size", min: 0.4, max: 1.8, step: 0.05, fmt: xf, tip: "Makes the whole blob smaller or bigger.", on: sizeNow });
+  addSlider(cBody, S, { key: "jelly", label: "Jelliness", min: 0, max: 100, step: 1, lo: "Firm", hi: "Very wobbly", fmt: pc, tip: "How soft it is. Firm snaps back quickly. Wobbly keeps jiggling for a long time after a poke or a beat." });
+  addSlider(cBody, S, { key: "bounce", label: "Bounciness", min: 0, max: 100, step: 1, lo: "Dead", hi: "Boingy", fmt: pc, tip: "How long the wobble lasts. Low stops quickly. High rings on and on." });
+  addSlider(cBody, S, { key: "wobble", label: "Idle wobble", min: 0, max: 2.5, step: 0.05, fmt: xf, tip: "How much the edge ripples and changes shape while it just sits there." });
+  addSlider(cBody, S, { key: "spikes", label: "Spikes", min: 0, max: 1, step: 0.05, fmt: xf, tip: "Gives it a spiky edge all the time. It also grows spikes by itself when it gets grumpy." });
+  addSlider(cBody, S, { key: "squish", label: "Stretch and squash", min: 0, max: 2, step: 0.05, fmt: xf, tip: "How much it stretches when it moves fast and flattens when it hits an edge." });
+  var cRoam = sec(pMotion, "Roaming and touch", "Where it goes and how it feels you.");
+  addSlider(cRoam, S, { key: "roam", label: "Roaming", min: 0, max: 1, step: 0.05, lo: "Stays put", hi: "Wanders everywhere", fmt: xf, tip: "How far it drifts around the screen on its own. 0 keeps it parked in the middle." });
+  addSlider(cRoam, S, { key: "touch", label: "Touch strength", min: 0, max: 2, step: 0.05, fmt: xf, tip: "How strongly it reacts when you poke it, drag it or brush past it." });
+  addSwitch(cRoam, S, "notice", "Notices your pointer", "It looks at your pointer and leans toward it or away from it, depending on how bold it is. Turn it off to ignore you until you touch it.");
+  addSwitch(cRoam, S, "touchSound", "Touch sounds", "Soft boops and giggles when you poke it. They stay quiet while a song is playing.");
+  var cBeat = sec(pMotion, "Music reaction", "How it dances to what it hears.");
+  addSlider(cBeat, S, { key: "sens", label: "Beat sensitivity", min: 0, max: 100, step: 1, lo: "Only big hits", hi: "Every pulse", tip: "How easily a beat is noticed. High reacts to every little thump. Low only reacts to the biggest drum hits." });
+  addSlider(cBeat, S, { key: "beat", label: "Beat bounce", min: 0, max: 3, step: 0.05, fmt: xf, tip: "How hard the body pops and jiggles on each beat." });
+  addSlider(cBeat, S, { key: "hop", label: "Beat hop", min: 0, max: 2.5, step: 0.05, fmt: xf, tip: "How high it jumps on each beat. 0 keeps it on the ground." });
+  addSlider(cBeat, S, { key: "swell", label: "Bass swell", min: 0, max: 2, step: 0.05, fmt: xf, tip: "How much the whole blob puffs up with deep bass." });
+  addSlider(cBeat, S, { key: "rim", label: "Edge dance", min: 0, max: 2.5, step: 0.05, fmt: xf, tip: "How much the edge ripples with the sound. Deep notes push at the bottom and bright notes push at the top." });
+  addSlider(cBeat, S, { key: "shimmer", label: "Treble shimmer", min: 0, max: 3, step: 0.05, fmt: xf, tip: "A fine shiver along the edge when there are lots of high, bright sounds." });
+  addSlider(cBeat, S, { key: "rings", label: "Shock rings", min: 0, max: 2, step: 0.05, fmt: xf, tip: "The glowing rings that burst outward on each beat. Set to 0 to turn them off." });
+
+  /* ================= CANVAS tab ================= */
+  var cBg = sec(pCanvas, "Background", "The colour behind the blob.");
+  var bgRow = el("div", "row"), bgLt = labelTop("Canvas colour", null, "Pick a swatch or choose any colour. Light colours switch the drawing to Ink so it stays visible.");
+  var bgIn = el("input"); bgIn.type = "color"; bgIn.setAttribute("aria-label", "Pick any canvas colour");
+  var swWrap = el("div", "swatches"), SWS = ["#05050d", "#000000", "#0b1026", "#1a0b2e", "#1c1c1c", "#f4efe6", "#ffffff"], swBtns = [];
+  SWS.forEach(function (c) {
+    var b = el("button", "sws"); b.type = "button"; b.style.background = c; b.setAttribute("aria-label", "Canvas colour " + c); b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () { setBg(c); }); swWrap.appendChild(b); swBtns.push([c, b]);
+  });
+  swWrap.appendChild(bgIn); bgRow.appendChild(bgLt.top); bgRow.appendChild(swWrap); bgRow.appendChild(bgLt.tip); cBg.appendChild(bgRow);
+  bgIn.addEventListener("input", function () { setBg(bgIn.value); });
+  function setBg(hex) {
+    S.bg = hex; computeColors(); curPreset = null;
+    if (DS.light && S.blend === "glow") S.blend = "normal"; else if (!DS.light && S.blend === "normal") S.blend = "glow";
+    applyUI(); clearCanvas(); markPreset();
+  }
+  syncs.push(function () { bgIn.value = S.bg; swBtns.forEach(function (p) { p[1].setAttribute("aria-pressed", String(p[0].toLowerCase() === S.bg.toLowerCase())); }); });
+  addSeg(cBg, S, "blend", "Drawing style", "Glow adds light and a halo, which looks best on dark colours. Ink paints with solid colour and a soft shadow, which is better on light colours.",
+    [["glow", "Glow (for dark)"], ["normal", "Ink (for light)"]], function () { clearCanvas(); });
+  addSlider(cBg, S, { key: "light", label: "Stage light", min: 0, max: 1.6, step: 0.05, fmt: xf, tip: "Coloured light that follows the blob and swells with the music. 0 keeps the canvas colour flat." });
+  addSlider(cBg, S, { key: "air", label: "Floating bubbles", min: 0, max: 2, step: 0.05, fmt: xf, tip: "Little jelly bubbles that drift around it. Tap one to pop it. 0 turns them off." });
+  var cFin = sec(pCanvas, "Finish", "How the blob looks and lingers.");
+  addSlider(cFin, S, { key: "trail", label: "Trail length", min: 0, max: 100, step: 1, lo: "Crisp", hi: "Long and dreamy", tip: "How long its ghost lingers as it moves. Crisp looks clean. Long smears like a dream." });
+  addSlider(cFin, S, { key: "glow", label: "Glow", min: 0, max: 3, step: 0.05, fmt: xf, tip: "The soft halo around the blob. 0 gives a crisp edge only." });
+  addSlider(cFin, S, { key: "outline", label: "Edge light", min: 0, max: 2.5, step: 0.05, fmt: xf, tip: "The thickness and brightness of the line around the body." });
+  addSlider(cFin, S, { key: "cells", label: "Inner glow", min: 0, max: 2, step: 0.05, fmt: xf, tip: "A glowing core and floating specks inside the body (Jelly style only)." });
+  addSlider(cFin, S, { key: "hueSpeed", label: "Colour drift", min: 0, max: 4, step: 0.05, fmt: xf, tip: "How fast the colours shift over time. 0 keeps the colour still." });
+  addSwitch(cFin, S, "shadow", "Soft shadow underneath", "A faint shadow below the blob so it looks like it floats.");
+  var cScr = sec(pCanvas, "Screen", "Show the blob and nothing else.");
+  var fsBtn = mkBtn("Fullscreen"), hideBtn = mkBtn("Hide interface");
+  cScr.appendChild(btnRow([fsBtn, hideBtn], document.fullscreenEnabled ? "Fullscreen fills your whole screen (Escape leaves it). Hide interface removes the title and fades the Controls button, which is handy for recording. Press H to toggle it." : "Removes the title and fades the Controls button, which is handy for recording."));
+  function toggleFS() {
+    if (APP) { APP("set_fullscreen").catch(function () { toast("Fullscreen is not available here."); }); return; }
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else { var p = root.requestFullscreen(); if (p && p.catch) p.catch(function () { toast("Fullscreen is not available here."); }); }
+    } catch (e) { toast("Fullscreen is not available here."); }
+  }
+  fsBtn.addEventListener("click", toggleFS);
+  /* Phones and tablets already run apps edge to edge, so there is nothing for this button to do. */
+  var MOBILE = !!APP && (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  if (!document.fullscreenEnabled) fsBtn.remove();
+  if (APP) document.addEventListener("keydown", function (e) { if (e.key === "Escape") APP("set_fullscreen", { on: false }).catch(function () {}); });
+  var hidden = false;
+  function setHide(on) { hidden = on; body.classList.toggle("uihide", on || WP.wall); }
+  hideBtn.addEventListener("click", function () { setHide(!hidden); });
+  addSeg(cScr, WP, "fade", "Controls fade out", "How quickly the Controls button and the title fade away once you stop moving the pointer. Move the pointer or hover the top-right corner to bring them back. Never keeps them visible.", [[600, "Very fast"], [1200, "Fast"], [3000, "Slow"], [0, "Never"]], function () { wake(); });
+
+  /* ================= LOOKS tab ================= */
+  var BUILT = [
+    { name: "Jelly Bean Joy", blurb: "The friendly default", s: {} },
+    { name: "Grumpy Moon", blurb: "Silver, spiky, tolerates you", s: { live: 35, bold: 65, affection: 25, patience: 15, moody: 60, curious: 40, taste: "calm", palette: "mono", glow: 1.6, roam: 0.35, bg: "#05060d" } },
+    { name: "Shy Aurora", blurb: "Soft light that hides from you", s: { live: 40, bold: 8, affection: 55, patience: 70, moody: 45, curious: 70, taste: "calm", style: "aurora", palette: "aurora", glow: 1.8, trail: 70, roam: 0.8, jelly: 70, wobble: 1.2, bg: "#03060d" } },
+    { name: "Neon Gremlin", blurb: "Wire frame, no impulse control", s: { live: 95, bold: 80, affection: 50, patience: 30, moody: 70, curious: 90, taste: "wild", style: "wire", palette: "neon", glow: 2, outline: 1.2, trail: 45, hop: 1.8, beat: 1.6, rim: 1.3, shimmer: 1.5, hueSpeed: 2, roam: 0.8, jelly: 40, bounce: 80, bg: "#04030f" } },
+    { name: "Cloud Pudding", blurb: "Sleepy and cuddly on paper", s: { live: 8, bold: 50, affection: 92, patience: 90, moody: 10, curious: 25, taste: "bass", style: "ink", palette: "sunset", glow: 0.4, trail: 8, jelly: 85, bounce: 35, roam: 0.25, size: 1.15, blend: "normal", bg: "#f4efe6" } },
+    { name: "Ember Heart", blurb: "Warm, proud, loves bass", s: { live: 60, bold: 60, affection: 40, patience: 35, moody: 55, curious: 50, taste: "bass", palette: "fire", glow: 2.2, trail: 45, spikes: 0.1, hop: 1.3, beat: 1.4, bg: "#120404" } },
+    { name: "Tide Pool Dreamer", blurb: "Slow, nosy, layered blue", s: { live: 30, bold: 40, affection: 75, patience: 85, moody: 30, curious: 85, taste: "calm", style: "aurora", palette: "ocean", glow: 2.2, trail: 80, jelly: 75, bounce: 45, roam: 0.6, cells: 1.5, bg: "#01070f" } },
+    { name: "Midas Drop", blurb: "Gold on black, easy going", s: { live: 55, bold: 80, affection: 35, patience: 70, moody: 25, curious: 50, taste: "bass", palette: "gold", glow: 2, trail: 35, jelly: 35, bounce: 50, bg: "#0b0802" } },
+    { name: "Static Spirit", blurb: "Silver wire that jitters", s: { live: 45, bold: 20, affection: 30, patience: 50, moody: 85, curious: 60, taste: "treble", style: "wire", palette: "mono", glow: 1.2, trail: 55, shimmer: 2, roam: 0.7, bg: "#07070a" } },
+    { name: "Disco Mochi", blurb: "Maximum party, maximum hugs", s: { live: 85, bold: 90, affection: 85, patience: 60, moody: 40, curious: 70, taste: "wild", palette: "sunset", glow: 2.2, hop: 1.5, hueSpeed: 2.5, rings: 1.4, sparkles: 1.8, roam: 0.9, bg: "#0f0305" } }
+  ];
+  var customP = [], cards = [];
+  try { var raw = JSON.parse(localStorage.getItem("lb-presets") || "[]"); if (Array.isArray(raw)) customP = raw.filter(function (p) { return p && typeof p.name === "string" && p.s && typeof p.s === "object"; }).slice(0, 12); } catch (e) { customP = []; }
+  function persist() { try { localStorage.setItem("lb-presets", JSON.stringify(customP)); } catch (e) {} }
+  var lastRot = performance.now();
+  function applyPreset(s, name, soft) {
+    pick(s, DEF, S); curPreset = name || null; sizeNow();
+    computeColors(); applyUI(); if (!soft) clearCanvas(); lastRot = performance.now(); markPreset();
+  }
+  function markPreset() { cards.forEach(function (c) { c.btn.classList.toggle("on", c.name === curPreset); }); }
+  function mkCard(p, onDelete) {
+    var wrap = el("div", "pcw"), b = el("button", "pc"), c = el("canvas"), t = el("div", "pt");
+    b.type = "button"; c.width = 320; c.height = 192; t.appendChild(el("b", null, p.name)); t.appendChild(el("span", null, p.blurb || "Saved by you"));
+    b.appendChild(c); b.appendChild(t); var st = pick(p.s, DEF, {}); thumb(c, st); playOnHover(b, c, st);
+    b.addEventListener("click", function () { applyPreset(p.s, p.name); toast(p.name); });
+    wrap.appendChild(b); cards.push({ name: p.name, btn: b });
+    if (onDelete) { var x = el("button", "x", "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Delete " + p.name); x.addEventListener("click", onDelete); wrap.appendChild(x); }
+    return wrap;
+  }
+  var gBuilt = sec(pLooks, "Presets", "One tap loads a whole blob: personality, colours, body and canvas.", true), galB = el("div", "gal"); gBuilt.appendChild(galB);
+  var galC = el("div", "gal"), cSave = sec(pLooks, "Your saved blobs", "Stored on this device.", true);
+  cSave.appendChild(galC);
+  var nameIn = el("input"); nameIn.type = "text"; nameIn.id = "save-name"; nameIn.maxLength = 24; nameIn.placeholder = "Name this blob"; nameIn.setAttribute("aria-label", "Name for your preset");
+  var saveB = mkBtn("Save", "btn pri"), sRow = el("div", "row"), sLine = el("div", "saverow"), sInfo = info("Saves everything you have set right now (personality, colours, body, canvas) under the name you type. Saving with an existing name replaces it.");
+  sLine.appendChild(nameIn); sLine.appendChild(saveB); sLine.appendChild(sInfo.b); sRow.appendChild(sLine); sRow.appendChild(sInfo.t); cSave.appendChild(sRow);
+  function renderGallery() {
+    cards = []; galB.textContent = ""; galC.textContent = "";
+    BUILT.forEach(function (p) { galB.appendChild(mkCard(p)); });
+    if (!customP.length) galC.appendChild(el("div", "empty", "Nothing here yet. Set things up how you like, name it below, and tap Save."));
+    customP.forEach(function (p, i) {
+      galC.appendChild(mkCard(p, function () { customP.splice(i, 1); persist(); renderGallery(); toast("Deleted " + p.name); }));
+    });
+    markPreset();
+  }
+  function saveLook() {
+    var name = nameIn.value.trim() || ("My blob " + (customP.length + 1)), snap = pick(S, DEF, {}), at = -1;
+    customP.forEach(function (p, i) { if (p.name.toLowerCase() === name.toLowerCase()) at = i; });
+    if (at >= 0) customP[at] = { name: name, s: snap };
+    else if (customP.length >= 12) { toast("You have 12 saved blobs. Delete one first."); return; }
+    else customP.push({ name: name, s: snap });
+    persist(); curPreset = name; renderGallery(); nameIn.value = ""; toast("Saved " + name);
+  }
+  saveB.addEventListener("click", saveLook);
+  nameIn.addEventListener("keydown", function (e) { if (e.key === "Enter") saveLook(); });
+
+  var cStyle = sec(pLooks, "Body style", "What the blob is made of.");
+  addSeg(cStyle, S, "style", "Material", "Jelly is a glossy body with a glowing core. Aurora is layered, see-through light. Wire is a glowing outline with contour lines. Ink is a flat solid shape that suits light backgrounds.",
+    [["gel", "Jelly"], ["aurora", "Aurora"], ["wire", "Wire"], ["ink", "Ink"]]);
+  var cCol = sec(pLooks, "Colours", "The palette the blob is painted with.");
+  var palRow = el("div", "row"), palLt = labelTop("Palette", null, "The set of colours the blob uses. Pick a ready-made one, or choose Yours to blend between two colours you pick."), palGrid = el("div", "pal"), palBtns = {};
+  function gradOf(k) {
+    var P = PAL[k];
+    if (k === "rainbow") return "linear-gradient(90deg,#ff4d4d,#ffb84d,#f2ff4d,#4dff88,#4dd2ff,#7a4dff,#ff4de1)";
+    if (P.mono) return "linear-gradient(90deg,#4a4a55,#ffffff)";
+    if (k === "custom") return "linear-gradient(90deg,rgb(" + DS.A.join(",") + "),rgb(" + DS.B.join(",") + "))";
+    return "linear-gradient(90deg,hsl(" + P.a + "," + P.s + "%,58%),hsl(" + (P.a + P.d / 2) + "," + P.s + "%,60%),hsl(" + (P.a + P.d) + "," + P.s + "%,64%))";
+  }
+  Object.keys(PAL).forEach(function (k) {
+    var b = el("button", "pw"), g = el("span", "pg"), n = el("span", "n", PAL[k].n); b.type = "button"; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Palette " + PAL[k].n);
+    b.appendChild(g); b.appendChild(n); g.style.background = gradOf(k);
+    b.addEventListener("click", function () { S.palette = k; curPreset = null; computeColors(); applyUI(); markPreset(); });
+    palGrid.appendChild(b); palBtns[k] = { b: b, g: g };
+  });
+  var customRow = el("div", "row"), cLt = labelTop("Your two colours", null, "The blob blends smoothly between these two colours.");
+  var colA = el("input"), colB = el("input"), colLine = el("div", "colrow");
+  colA.type = "color"; colB.type = "color"; colA.setAttribute("aria-label", "First colour"); colB.setAttribute("aria-label", "Second colour");
+  colLine.appendChild(colA); colLine.appendChild(colB); customRow.appendChild(cLt.top); customRow.appendChild(colLine); customRow.appendChild(cLt.tip);
+  colA.addEventListener("input", function () { S.colA = colA.value; computeColors(); palBtns.custom.g.style.background = gradOf("custom"); });
+  colB.addEventListener("input", function () { S.colB = colB.value; computeColors(); palBtns.custom.g.style.background = gradOf("custom"); });
+  palRow.appendChild(palLt.top); palRow.appendChild(palGrid); palRow.appendChild(palLt.tip); cCol.appendChild(palRow); cCol.appendChild(customRow);
+  syncs.push(function () {
+    Object.keys(palBtns).forEach(function (k) { palBtns[k].b.setAttribute("aria-pressed", String(S.palette === k)); });
+    palBtns.custom.g.style.background = gradOf("custom"); colA.value = S.colA; colB.value = S.colB; customRow.hidden = S.palette !== "custom";
+  });
+
+  /* ================= actions (footer) ================= */
+  var dfb = $("dfb"), randB = mkBtn("Surprise me"), clrB = mkBtn("Calm down"), resB = mkBtn("Reset");
+  randB.title = "Pick a random personality and look. Save a good one."; clrB.title = "Settle its mood and clear any trails. Settings stay."; resB.title = "Back to the original blob.";
+  dfb.appendChild(randB); dfb.appendChild(clrB); dfb.appendChild(resB);
+  function q20(v) { return Math.round(v * 20) / 20; }
+  randB.addEventListener("click", function () {
+    S.live = Math.round(rr(5, 98)); S.bold = Math.round(rr(5, 98)); S.affection = Math.round(rr(10, 98)); S.patience = Math.round(rr(10, 95)); S.moody = Math.round(rr(5, 95)); S.curious = Math.round(rr(10, 95));
+    S.taste = ["all", "bass", "treble", "calm", "wild"][Math.floor(Math.random() * 5)];
+    S.jelly = Math.round(rr(25, 90)); S.bounce = Math.round(rr(30, 85)); S.wobble = q20(rr(0.5, 1.8)); S.spikes = Math.random() < 0.25 ? q20(rr(0.2, 0.7)) : 0;
+    S.hop = q20(rr(0.3, 2)); S.beat = q20(rr(0.6, 2)); S.rim = q20(rr(0.5, 1.8)); S.glow = q20(rr(0.6, 2.5)); S.trail = Math.round(rr(10, 75)); S.hueSpeed = q20(rr(0.2, 2.5)); S.cells = q20(rr(0.3, 1.8));
+    S.style = ["gel", "gel", "aurora", "wire"][Math.floor(Math.random() * 4)];
+    var ks = Object.keys(PAL).filter(function (k) { return k !== "custom"; }); S.palette = ks[Math.floor(Math.random() * ks.length)];
+    curPreset = null; computeColors(); applyUI(); markPreset(); toast("Surprise! Meet a new blob");
+  });
+  clrB.addEventListener("click", function () { forceMood("Mellow"); LK.hold = false; applyUI(); clearCanvas(); parts.length = 0; toast("Deep breath"); });
+  resB.addEventListener("click", function () { applyPreset({}, "Jelly Bean Joy"); toast("Back to the original blob"); });
+
+  /* ================= audio ================= */
+  var ac = null, master = null, delay = null, analyser = null, freq = null;
+  var queue = [], cur = -1, song = null, live = null, liveGain = 1, token = 0, paused = false, shuffle = false, repeat = "off", idc = 0, srcSeq = 0, busy = false;
+  var scaleP = [0, 2, 4, 7, 9], lastNote = 0;
+
+  function initAudio() {
+    if (ac) { if (ac.state === "suspended" && !(song && paused)) ac.resume(); return true; }
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = volume; master.connect(ac.destination);
+      delay = ac.createDelay(1); delay.delayTime.value = 0.28;
+      var fb = ac.createGain(); fb.gain.value = 0.3; var wet = ac.createGain(); wet.gain.value = 0.35;
+      delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+      analyser = ac.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.55;
+      freq = new Uint8Array(analyser.frequencyBinCount);
+      return true;
+    } catch (e) { ac = null; return false; }
+  }
+  /* soft touch sounds: a boop, a giggle and a grumble. Quiet while a song plays. */
+  function blip(f, t0, dur, vol, type, bend) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f * (bend || 1), t0); if (bend) o.frequency.exponentialRampToValueAtTime(f, t0 + dur * 0.5);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); g.connect(delay); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function soundOk() { return ac && S.touchSound && !song && !live; }
+  function boop() {
+    if (!soundOk()) return; var now = ac.currentTime; if (now - lastNote < 0.07) return; lastNote = now;
+    blip(190 + (M.V + 1) * 100 + rr(-12, 12), now, 0.3, 0.16, "sine", 1.5);
+  }
+  function giggle() {
+    if (!soundOk()) return; var now = ac.currentTime, base = 380 + (M.V + 1) * 60;
+    for (var i = 0; i < 4; i++) blip(base * Math.pow(1.122, i % 2 ? 2 : 0) * (1 + i * 0.03), now + i * 0.08, 0.12, 0.1, "triangle", 1.2);
+  }
+  function grr() {
+    if (!soundOk()) return; var now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(95, now); o.frequency.linearRampToValueAtTime(70, now + 0.3); f.type = "lowpass"; f.frequency.value = 380;
+    g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.1, now + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 0.35);
+  }
+
+  /* any file works: real audio decodes as music, anything else becomes a tune made from its own bytes */
+  function sonify(bytes, size) {
+    var sr = 22050, L = bytes.length || 1, n = Math.min(L, 4096), pk = [];
+    for (var k = 0; k < n; k++) pk.push(bytes[Math.floor(k * L / n)] || 0);
+    var bpm = 96 + (pk[0] % 40) + (size % 17), beat = 60 / bpm, step = beat / 2;
+    var steps = Math.floor(52 / step), len = Math.floor(steps * step * sr), data = new Float32Array(len + sr), root0 = 45 + (pk[1 % n] % 12);
+    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    function tone(st, dur, f, amp, dec) {
+      var cnt = Math.floor(dur * sr);
+      for (var i = 0; i < cnt && st + i < len; i++) {
+        var t = i / sr, env = Math.min(1, t / 0.006) * Math.exp(-t * dec) * Math.min(1, (cnt - i) / (0.01 * sr));
+        data[st + i] += amp * env * (Math.sin(6.283185 * f * t) + 0.35 * Math.sin(12.56637 * f * t));
+      }
+    }
+    function kick(st, amp) { for (var i = 0; i < 0.22 * sr && st + i < len; i++) { var t = i / sr, ph = 6.283185 * (45 * t + 90 * (1 - Math.exp(-30 * t)) / 30); data[st + i] += amp * Math.sin(ph) * Math.exp(-t * 13); } }
+    function hat(st, amp) { for (var i = 0; i < 0.04 * sr && st + i < len; i++) data[st + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / sr * 90); }
+    for (var s = 0; s < steps; s++) {
+      var t0 = Math.floor(s * step * sr), b1 = pk[(s * 2) % n], b2 = pk[(s * 2 + 1) % n];
+      if ((s % 2 === 0 && b1 % 7 !== 0) || (s % 2 === 1 && b2 % 5 === 0)) kick(t0, 0.9);
+      hat(t0, 0.08 + (b2 % 5) * 0.02);
+      if (b1 % 4 !== 0) { var ix = b1 % 15, midi = root0 + 12 + Math.floor(ix / 5) * 12 + scaleP[ix % 5]; tone(t0, (b2 % 3 === 0 ? 2 : 1) * step * 1.1, mtof(midi), 0.16, 4); }
+      if (s % 8 === 0) tone(t0, step * 7, mtof(root0 - 12 + scaleP[pk[s % n] % 5]), 0.26, 1.2);
+    }
+    var mx = 0, i2; for (i2 = 0; i2 < len; i2++) { var a = Math.abs(data[i2]); if (a > mx) mx = a; }
+    var g = mx > 0.9 ? 0.9 / mx : 1; for (i2 = 0; i2 < len; i2++) data[i2] *= g;
+    var buf = ac.createBuffer(2, len, sr); buf.getChannelData(0).set(data.subarray(0, len)); buf.getChannelData(1).set(data.subarray(0, len)); return buf;
+  }
+  function decode(ab) { return new Promise(function (res, rej) { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }
+  function loadItem(item) {
+    var big = item.file.size > 150 * 1024 * 1024;
+    return (big ? item.file.slice(0, 1024 * 1024).arrayBuffer() : item.file.arrayBuffer()).then(function (ab) {
+      if (big) { item.buf = sonify(new Uint8Array(ab), item.file.size); item.synth = true; return item; }
+      return decode(ab.slice(0)).then(function (b) { item.buf = b; item.synth = false; return item; }, function () { item.buf = sonify(new Uint8Array(ab), item.file.size); item.synth = true; return item; });
+    });
+  }
+
+  var transports = [], tls = [], scrubbing = false;
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function mkTransport() {
+    var wrap = el("div", "tport"), prev = mkBtn("", "tbtn"), play = mkBtn("", "tbtn play"), next = mkBtn("", "tbtn");
+    prev.appendChild(icon(IC.prev, true)); next.appendChild(icon(IC.next, true));
+    prev.setAttribute("aria-label", "Previous song"); next.setAttribute("aria-label", "Next song");
+    prev.addEventListener("click", prevTrack); play.addEventListener("click", togglePause); next.addEventListener("click", function () { nextTrack(false); });
+    wrap.appendChild(prev); wrap.appendChild(play); wrap.appendChild(next); transports.push({ prev: prev, play: play, next: next }); return wrap;
+  }
+  function mkTimeline() {
+    var input = el("input"); input.type = "range"; input.min = 0; input.max = 1000; input.value = 0; input.step = 1; input.disabled = true; input.setAttribute("aria-label", "Song position");
+    input.addEventListener("pointerdown", function () { scrubbing = true; });
+    input.addEventListener("input", function () { tls.forEach(function (t) { if (t.input !== input) { t.input.value = input.value; paint(t.input); } }); paint(input); if (song) { var s = input.value / 1000 * song.buf.duration; tls.forEach(function (t) { t.cur.textContent = fmt(s); }); } });
+    input.addEventListener("change", function () { if (song) seekTo(input.value / 1000 * song.buf.duration); scrubbing = false; });
+    var t = { input: input, cur: el("span", null, "0:00"), dur: el("span", null, "0:00") }; tls.push(t); paint(input); return t;
+  }
+  function syncTransport() {
+    var has = !!song;
+    transports.forEach(function (t) {
+      t.prev.disabled = !has; t.next.disabled = !has; t.play.disabled = !has;
+      t.play.textContent = ""; var showPlay = paused || !has; t.play.appendChild(icon(showPlay ? IC.play : IC.pause, true)); t.play.setAttribute("aria-label", showPlay ? "Play" : "Pause");
+    });
+    tls.forEach(function (t) { t.input.disabled = !has; if (!has) { t.input.value = 0; paint(t.input); t.cur.textContent = "0:00"; t.dur.textContent = "0:00"; } });
+    body.classList.toggle("paused", paused);
+  }
+
+  var cAdd = sec(pMusic, "Add music", "Songs, audio, video, or any file at all.", true);
+  var addBox = el("button", "addbox"); addBox.type = "button"; addBox.appendChild(icon(IC.plus)); addBox.appendChild(el("b", null, "Add songs or files")); addBox.appendChild(el("span", null, "or drop them anywhere on the page"));
+  var addTip = info("Music files play as normal. Other files, like pictures, documents or videos without sound, are turned into a one-of-a-kind tune made from the file itself. You can add many at once and keep adding while a song plays.");
+  cAdd.appendChild(addBox); cAdd.appendChild(addTip.t);
+  var cNow = sec(pMusic, "Now playing", null);
+  var nowName = el("b", null, "Nothing playing"), nowMeta = el("span", null, "Add a song to begin. Until then it keeps itself company."), np = el("div", "np");
+  np.appendChild(nowName); np.appendChild(nowMeta); cNow.appendChild(np);
+  var tlA = mkTimeline(), tmRow = el("div", "times"); tmRow.appendChild(tlA.cur); tmRow.appendChild(tlA.dur);
+  var tlBox = el("div", "row"); tlBox.appendChild(tlA.input); tlBox.appendChild(tmRow); cNow.appendChild(tlBox);
+  cNow.appendChild(mkTransport());
+  var shufB = mkBtn("Shuffle: Off"), repB = mkBtn("Repeat: Off"); shufB.setAttribute("aria-pressed", "false");
+  var srow = el("div", "btnrow"); srow.appendChild(shufB); srow.appendChild(repB); cNow.appendChild(srow);
+  var volRow = el("div", "row"), volLt = labelTop("Volume", "vol", "How loud the music is. This does not change how the blob reacts."), vol = el("input"), volOut = el("output", null, "90");
+  vol.type = "range"; vol.id = "vol"; vol.min = 0; vol.max = 1; vol.step = 0.01; vol.value = volume; volLt.top.appendChild(volOut); paint(vol);
+  volRow.appendChild(volLt.top); volRow.appendChild(vol); volRow.appendChild(volLt.tip); cNow.appendChild(volRow);
+  vol.addEventListener("input", function () { volume = parseFloat(vol.value); volOut.textContent = Math.round(volume * 100); paint(vol); if (master) master.gain.value = volume; });
+  var cQ = sec(pMusic, "Queue", "Plays top to bottom. Tap a name to play it now.", true), qList = el("ul", "q"), clrQ = mkBtn("Clear queue");
+  cQ.appendChild(qList); cQ.appendChild(clrQ);
+  var cLive = sec(pMusic, "Listen live", "React to sound instead of a file.");
+  var micB = mkBtn("Microphone"), sysB = mkBtn("Computer audio"), stopLiveB = mkBtn("Stop listening"), liveStatus = el("div", "status");
+  stopLiveB.hidden = true;
+  var CANSHARE = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+  cLive.appendChild(btnRow([micB, sysB], "The microphone reacts to the room around you. " + (CANSHARE ? "Computer audio reacts to whatever your computer is playing: choose a screen or tab and tick the box to share its audio. " : "") + "You are asked for permission first, and nothing is recorded or sent anywhere."));
+  if (!CANSHARE) sysB.remove();
+  /* iOS only lets sound start when a finger lifts */
+  document.addEventListener("touchend", function () { if (ac && !paused && ac.state !== "running") ac.resume(); }, { passive: true });
+  cLive.appendChild(stopLiveB); cLive.appendChild(liveStatus);
+
+  var tlD = mkTimeline(), dmid = el("div", "dmid"), dTitle = el("b", null, "Nothing playing"), dTime = el("span", "dtime", "0:00 / 0:00");
+  var dHead = el("div"), tube = el("div", "tube"), wave = el("canvas"), wctx = wave.getContext("2d"), dcta = el("div", "dcta"), dAdd = mkBtn("", "btn");
+  dHead.appendChild(dTitle); dHead.appendChild(dTime); tube.appendChild(wave); tube.appendChild(tlD.input); dmid.appendChild(dHead); dmid.appendChild(tube);
+  dAdd.appendChild(icon(IC.plus)); dAdd.appendChild(document.createTextNode("Add a song")); dAdd.addEventListener("click", function () { initAudio(); fileIn.click(); });
+  dcta.appendChild(dAdd); dcta.appendChild(el("span", null, "and watch it dance")); dock.appendChild(mkTransport()); dock.appendChild(dmid); dock.appendChild(dcta);
+  /* the song pours along the tube, and the music makes it splash */
+  function drawWave() {
+    if (!dock.classList.contains("show") || dock.classList.contains("empty")) return;
+    var w = Math.round(tube.clientWidth * 1.5), h = 51, n = 34, i, u, y, pts = [], at = song ? elapsed() / song.buf.duration : 1, cs = waveInk;
+    if (wave.width !== w) { wave.width = w; wave.height = h; }
+    wctx.clearRect(0, 0, w, h);
+    for (i = 0; i <= n; i++) { u = i / n; y = 5 + 19 * Math.pow(bandS[Math.min(NB - 1, Math.floor(u * NB))], 1.2) * Math.min(1, 6 * Math.min(u, 1 - u) + 0.15); pts.push([9 + u * (w - 18), y]); }
+    function shape() {
+      var k, p, q; wctx.beginPath(); wctx.moveTo(pts[0][0], h / 2 - pts[0][1]);
+      for (k = 1; k <= n; k++) { p = pts[k - 1]; q = pts[k]; wctx.quadraticCurveTo(p[0], h / 2 - p[1], (p[0] + q[0]) / 2, h / 2 - (p[1] + q[1]) / 2); }
+      wctx.arc(pts[n][0], h / 2, pts[n][1], -Math.PI / 2, Math.PI / 2);
+      for (k = n - 1; k >= 0; k--) { p = pts[k + 1]; q = pts[k]; wctx.quadraticCurveTo(p[0], h / 2 + p[1], (p[0] + q[0]) / 2, h / 2 + (p[1] + q[1]) / 2); }
+      wctx.arc(pts[0][0], h / 2, pts[0][1], Math.PI / 2, Math.PI * 1.5); wctx.closePath(); wctx.fill();
+    }
+    wctx.fillStyle = cs[1]; shape(); wctx.save(); wctx.beginPath(); wctx.rect(0, 0, 18 + at * (w - 36), h); wctx.clip(); wctx.fillStyle = cs[0]; shape(); wctx.restore();
+  }
+  var waveInk = ["#fff", "rgba(255,255,255,0.35)"];
+
+  function setNow(name, meta) { nowName.textContent = name; nowName.title = name; dTitle.textContent = name; nowMeta.textContent = meta || ""; dock.classList.toggle("empty", name === "Nothing playing"); }
+  function resetNow() {
+    setNow("Nothing playing", "Add a song to begin. Until then it keeps itself company."); paused = false; syncTransport(); dTime.textContent = "0:00 / 0:00";
+  }
+  function renderQueue() {
+    qList.textContent = "";
+    if (!queue.length) { qList.appendChild(el("li", "empty", "The queue is empty. Add songs, or drop files onto the page.")); clrQ.hidden = true; return; }
+    clrQ.hidden = false;
+    queue.forEach(function (it, i) {
+      var li = el("li", "qi" + (i === cur && song ? " now" : "")), n;
+      if (i === cur && song) { n = el("span", "eq"); n.appendChild(el("i")); n.appendChild(el("i")); n.appendChild(el("i")); } else n = el("span", "n", String(i + 1));
+      var nm = el("button", "nm", it.name); nm.type = "button"; nm.title = it.file.name; nm.addEventListener("click", function () { playTrack(i, false); });
+      var up = el("button", "sm", "\u2191"), dn = el("button", "sm", "\u2193"), rm = el("button", "sm", "\u00d7");
+      [up, dn, rm].forEach(function (b) { b.type = "button"; });
+      up.setAttribute("aria-label", "Move up"); dn.setAttribute("aria-label", "Move down"); rm.setAttribute("aria-label", "Remove from queue");
+      up.disabled = i === 0; dn.disabled = i === queue.length - 1;
+      up.addEventListener("click", function () { moveItem(i, -1); }); dn.addEventListener("click", function () { moveItem(i, 1); }); rm.addEventListener("click", function () { removeAt(i); });
+      li.appendChild(n); li.appendChild(nm); li.appendChild(up); li.appendChild(dn); li.appendChild(rm); qList.appendChild(li);
+    });
+  }
+  function stopSong() { if (song) { try { song.src.onended = null; song.src.stop(); song.src.disconnect(); } catch (e) {} song = null; } }
+  function addFiles(files) {
+    var list = Array.prototype.slice.call(files || []); if (!list.length) return;
+    var first = queue.length;
+    list.forEach(function (f) { queue.push({ id: ++idc, file: f, name: f.name.replace(/\.[^.]+$/, "") || f.name, buf: null, synth: false }); });
+    renderQueue(); toast(list.length === 1 ? "Added " + list[0].name : "Added " + list.length + " files");
+    if (!song && !busy) playTrack(first, false);
+  }
+  function playTrack(i, startPaused) {
+    if (i < 0 || i >= queue.length) return;
+    if (window.playsMusic) window.playsMusic();
+    if (!initAudio()) { setNow((APP ? "Audio is blocked on this device." : "This browser blocked audio."), ""); return; }
+    stopLive();
+    var my = ++token, item = queue[i]; busy = true; cur = i; renderQueue(); setNow("Loading " + item.name + "...", "");
+    (item.buf ? Promise.resolve(item) : loadItem(item)).then(function () {
+      if (my !== token) return;
+      queue.forEach(function (q) { if (q !== item) q.buf = null; });
+      startSource(item, i, startPaused);
+    }).catch(function () { if (my !== token) return; busy = false; setNow("Could not open " + item.file.name, ""); });
+  }
+  function makeSource(buf, offset) {
+    var src = ac.createBufferSource(), id = ++srcSeq;
+    src.buffer = buf; src.loop = repeat === "one"; src.connect(master); src.connect(analyser);
+    src.onended = function () { onEnded(id); }; src.start(0, offset || 0); return { src: src, id: id };
+  }
+  function startSource(item, i, startPaused) {
+    stopSong();
+    var m = makeSource(item.buf, 0);
+    song = { src: m.src, id: m.id, buf: item.buf, startAt: ac.currentTime, idx: i }; busy = false;
+    tls.forEach(function (t) { t.dur.textContent = fmt(item.buf.duration); });
+    setNow(item.name, item.synth ? "Not a music file, so it was turned into music from its own data." : "");
+    hint.className = "gone"; beatCount = 0; M.idle = 0;
+    if (startPaused) { ac.suspend(); paused = true; } else { ac.resume(); paused = false; }
+    syncTransport(); renderQueue(); if (!WP.wall) pokeDock(4200);
+  }
+  function onEnded(id) { if (!song || song.id !== id || repeat === "one") return; nextTrack(true); }
+  function nextIndex() {
+    if (!queue.length) return -1;
+    if (shuffle && queue.length > 1) { var j; do { j = Math.floor(Math.random() * queue.length); } while (j === cur); return j; }
+    var n = cur + 1; if (n >= queue.length) return repeat === "all" ? 0 : -1; return n;
+  }
+  function nextTrack(auto) { var n = nextIndex(); if (n < 0) { if (auto && song) playTrack(cur, true); return; } playTrack(n, false); }
+  function prevTrack() { if (song && elapsed() > 3) { seekTo(0); return; } var p = cur - 1; if (p < 0) p = repeat === "all" ? queue.length - 1 : 0; playTrack(p, false); }
+  function moveItem(i, d) {
+    var j = i + d; if (j < 0 || j >= queue.length) return;
+    var t = queue[i]; queue[i] = queue[j]; queue[j] = t; if (cur === i) cur = j; else if (cur === j) cur = i; renderQueue();
+  }
+  function removeAt(i) {
+    var was = i === cur; queue.splice(i, 1);
+    if (was) { token++; stopSong(); busy = false; if (queue.length) { cur = Math.min(i, queue.length - 1); playTrack(cur, false); } else { cur = -1; resetNow(); } }
+    else if (i < cur) cur--;
+    renderQueue();
+  }
+  clrQ.addEventListener("click", function () { token++; stopSong(); busy = false; queue = []; cur = -1; resetNow(); renderQueue(); });
+  addBox.addEventListener("click", function () { initAudio(); fileIn.click(); });
+  fileIn.addEventListener("change", function () { initAudio(); addFiles(fileIn.files); fileIn.value = ""; });
+  shufB.addEventListener("click", function () { shuffle = !shuffle; shufB.setAttribute("aria-pressed", String(shuffle)); shufB.textContent = "Shuffle: " + (shuffle ? "On" : "Off"); });
+  repB.addEventListener("click", function () {
+    var e = song ? elapsed() : 0; repeat = repeat === "off" ? "all" : repeat === "all" ? "one" : "off";
+    repB.textContent = "Repeat: " + repeat.charAt(0).toUpperCase() + repeat.slice(1); repB.setAttribute("aria-pressed", String(repeat !== "off"));
+    if (song) { song.src.loop = repeat === "one"; song.startAt = ac.currentTime - e; }
+  });
+  function togglePause() {
+    if (!ac || !song) return;
+    if (paused) { ac.resume(); paused = false; } else { ac.suspend(); paused = true; }
+    syncTransport();
+  }
+  function elapsed() { if (!song) return 0; var e = ac.currentTime - song.startAt, d = song.buf.duration; return repeat === "one" ? e % d : Math.min(e, d); }
+  function seekTo(sec2) {
+    if (!song || !ac) return;
+    var old = song.src; old.onended = null; sec2 = clamp(sec2, 0, song.buf.duration - 0.05);
+    var m = makeSource(song.buf, sec2); song.src = m.src; song.id = m.id; song.startAt = ac.currentTime - sec2;
+    try { old.stop(); old.disconnect(); } catch (e) {}
+  }
+
+  function stopLive() {
+    if (!live) return;
+    try { live.src.disconnect(); live.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    live = null; stopLiveB.hidden = true; liveStatus.textContent = "";
+    if (!song) setNow("Nothing playing", "Add a song to begin. Until then it keeps itself company.");
+  }
+  // On Linux the web view can crash when an app asks for a microphone and there is none, so look first.
+  async function micMissing(md) {
+    if (!/Linux/.test(navigator.userAgent) || /Android/.test(navigator.userAgent) || !md.enumerateDevices) return false;
+    try { return !(await md.enumerateDevices()).some(function (d) { return d.kind === "audioinput"; }); } catch (e) { return false; }
+  }
+  async function startLive(kind) {
+    if (!initAudio()) { liveStatus.textContent = (APP ? "Audio is blocked on this device." : "This browser blocked audio."); return; }
+    var md = navigator.mediaDevices;
+    if (!md || !(kind === "mic" ? md.getUserMedia : md.getDisplayMedia)) { liveStatus.textContent = (APP ? "This device does not offer that here. Add a song file instead." : "This browser does not offer that here. Add a song file instead."); return; }
+    if (kind === "mic" && await micMissing(md)) { liveStatus.textContent = "No microphone found. Plug one in and try again."; return; }
+    try {
+      var stream = kind === "mic"
+        ? await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+        : await md.getDisplayMedia({ video: true, audio: true });
+      if (!stream.getAudioTracks().length) { stream.getTracks().forEach(function (t) { t.stop(); }); liveStatus.textContent = "No audio was shared. In the picker, choose a tab or screen and tick the box to share its audio."; return; }
+      stream.getVideoTracks().forEach(function (t) { t.stop(); });
+      stopLive(); token++; stopSong(); busy = false; paused = false;
+      var src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())); src.connect(analyser);
+      live = { src: src, stream: stream, kind: kind }; liveGain = 1; ac.resume();
+      stream.getAudioTracks()[0].addEventListener("ended", stopLive);
+      stopLiveB.hidden = false; liveStatus.textContent = "";
+      setNow(kind === "mic" ? "Listening to your microphone" : "Listening to your computer's audio", "The blob follows whatever it hears.");
+      hint.className = "gone"; renderQueue(); syncTransport();
+    } catch (e) {
+      liveStatus.textContent = (e && e.name === "NotAllowedError") ? APP ? "Permission was not given. Allow it for this app in your system settings, then try again." : "The microphone was not allowed. Open this page again and choose Allow." : "That did not work. Try again, or use a song file.";
+    }
+  }
+  micB.addEventListener("click", function () { startLive("mic"); });
+  sysB.addEventListener("click", function () { startLive("system"); });
+  stopLiveB.addEventListener("click", stopLive);
+
+  ["dragenter", "dragover"].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); dropEl.classList.add("on"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); dropEl.classList.remove("on"); }); });
+  stage.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { initAudio(); addFiles(e.dataTransfer.files); } });
+
+  /* ================= WALLPAPER tab ================= */
+  var wIntro = sec(pWall, "Wallpaper mode", APPLE ? "Hides every control, so there is nothing but the blob. Tap the top-right corner to bring them back." : "Hides every control and the cursor so the blob can live on your desktop. Press W any time to turn it on or off.");
+  addSwitch(wIntro, WP, "wall", "Run as wallpaper", "Hides the interface and cursor and keeps the blob going. Hover or tap the top-right corner to bring the controls back.", function () { setWall(WP.wall); });
+  addSeg(wIntro, WP, "fps", "Frame rate", "Match display draws every time your screen refreshes, whether that is 60, 120 or 144 times a second. 60 and 30 use less power.", [[0, "Match display"], [60, "60 fps"], [30, "30 fps"]], function () { nextT = 0; fpsNow = 0; });
+  var fpsLine = el("div", "status"); wIntro.lastChild.appendChild(fpsLine);
+  addSeg(wIntro, WP, "quality", "Sharpness", "Light draws at the lowest resolution and is easiest on your computer. Sharp uses your full screen resolution.", [["light", "Light"], ["balanced", "Balanced"], ["sharp", "Sharp"]], function () { resize(); });
+  addSeg(wIntro, WP, "rotate", "Change blob every", "Slowly swaps to the next preset, personality and all, so your wallpaper never gets stale. It cycles through the ready-made blobs and your saved ones.", [[0, "Never"], [1, "1 min"], [3, "3 min"], [10, "10 min"]], function () { lastRot = performance.now(); });
+  addSwitch(wIntro, WP, "autopilot", "Hum to itself when quiet", "When no music is playing, a gentle built-in rhythm gives it something to hum along to. Turn it off if you only want it to move with real sound.");
+  var hostLine = el("div", "status"); wIntro.appendChild(hostLine);
+  if (APPLE && !navigator.standalone) {
+    var wHome = sec(pWall, "Put it on your Home Screen", "Then it opens like an app, fills the screen and also works without internet."), hs = el("ol", "steps");
+    ["Tap the menu button beside the address, then Share.", "Scroll down and tap Add to Home Screen.", "Tap Add."].forEach(function (x) { hs.appendChild(el("li", null, x)); }); wHome.appendChild(hs);
+  }
+  var wGet = sec(pWall, "Put it on your desktop", "A web page cannot set itself as your wallpaper. A small free app can show it for you.");
+  var expB = mkBtn("Save wallpaper file", "btn pri"), expStatus = el("div", "status");
+  wGet.appendChild(btnRow([expB], "Downloads a copy of this page with your current blob and wallpaper settings built in. It opens straight into wallpaper mode."));
+  wGet.appendChild(expStatus);
+  var how = el("details", "how"); how.appendChild(el("summary", null, "How to use the file"));
+  var ol = el("ol", "steps");
+  [["Windows: ", "Lively Wallpaper (free) or Wallpaper Engine. Add the file as a web wallpaper. Both apps can feed your PC's sound to the page, so the blob dances to whatever is playing."],
+   ["Mac: ", "Plash (free) can show a local web page as your wallpaper. The blob hums to itself because it cannot hear system audio."],
+   ["Any computer: ", "open the file in a browser and press F for fullscreen. The interface and cursor hide themselves."]].forEach(function (x) {
+    var li = el("li"); li.appendChild(el("b", null, x[0])); li.appendChild(document.createTextNode(x[1])); ol.appendChild(li);
+  });
+  how.appendChild(ol); wGet.appendChild(how);
+
+  function snapshot(st, def) { return pick(st, def, {}); }
+  function bakedHTML() {
+    var cfg = { s: snapshot(S, DEF), w: snapshot(WP, WPDEF) }; cfg.w.wall = true;
+    var json = JSON.stringify(cfg).replace(/</g, "\\u003c"), re = new RegExp("^(\\s*)var BAKED" + " = .*;$", "m");
+    if (!re.test(PRISTINE)) return null;
+    return PRISTINE.replace(re, function (m, ws) { return ws + "var BAKED" + " = " + json + ";"; });
+  }
+  function saveFile(name, text) {
+    var f = APPLE && navigator.canShare ? new File([text], name, { type: "text/html" }) : null;
+    if (f && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).then(function () { return "shared"; }, function (e) { throw { code: e && e.name === "AbortError" ? "declined" : "failed" }; });
+    if (APP) return APP("save_html", { filename: name, data: text }).then(function (ok) { if (!ok) throw { code: "declined" }; return "saved"; });
+    var p;
+    try { p = (window.claude && window.claude.use) ? window.claude.use("downloads") : Promise.resolve(null); } catch (e) { p = Promise.resolve(null); }
+    return Promise.resolve(p).then(function (d) {
+      if (d && d.save) return d.save({ filename: name, data: text }).then(function () { return "saved"; });
+      var blob = new Blob([text], { type: "text/html" }), a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return "started";
+    });
+  }
+  expB.addEventListener("click", function () {
+    var html = bakedHTML();
+    if (!html) { expStatus.textContent = "Could not prepare the file."; return; }
+    expStatus.textContent = "Preparing...";
+    saveFile("Living-Blob-Wallpaper.html", html).then(function (r) { expStatus.textContent = r === "saved" ? "Saved." : r === "shared" ? "Done." : "Download started. Check your Downloads folder."; })
+      .catch(function (e) { expStatus.textContent = (e && e.code === "declined") ? "Save cancelled." : "Saving did not work. Try again."; });
+  });
+
+  function setWall(on) {
+    WP.wall = on; body.classList.toggle("wall", on); body.classList.toggle("uihide", on || hidden); applyUI();
+    if (on) { hint.className = "gone"; dock.classList.remove("show"); pinned = false; hoverOpen = false; syncDrawer(); lastRot = performance.now(); }
+  }
+  var host = null, hostRaw = 0, hostAgc = 0.1, hostSilent = 0, weReg = false;
+  function onHost(arr, kind) { var pk = 0; for (var i = 0; i < arr.length; i++) if (arr[i] > pk) pk = arr[i]; hostRaw = pk; host = { arr: arr, t: performance.now(), kind: kind }; }
+  window.livelyAudioListener = function (a) { if (a && a.length) onHost(a, "lively"); };
+  function regWE() { if (!weReg && typeof window.wallpaperRegisterAudioListener === "function") { weReg = true; window.wallpaperRegisterAudioListener(function (a) { if (a && a.length) onHost(a, "we"); }); } }
+  regWE(); window.addEventListener("load", regWE);
+
+  /* ================= panel behaviour ================= */
+  var pinned = false, hoverOpen = false, hoverT = null, dockT = null, idleT = null;
+  function syncDrawer() { var on = pinned || hoverOpen; dd.classList.toggle("open", on); ddb.setAttribute("aria-expanded", String(on)); updateDock(); }
+  dd.addEventListener("mouseenter", function () { clearTimeout(hoverT); hoverOpen = true; syncDrawer(); });
+  dd.addEventListener("mouseleave", function () { clearTimeout(hoverT); hoverT = setTimeout(function () { hoverOpen = false; syncDrawer(); }, 450); });
+  dd.addEventListener("focusin", function () { clearTimeout(hoverT); hoverOpen = true; syncDrawer(); });
+  dd.addEventListener("focusout", function (e) { if (e.relatedTarget && dd.contains(e.relatedTarget)) return; hoverT = setTimeout(function () { hoverOpen = false; syncDrawer(); }, 450); });
+  ddb.addEventListener("click", function () { pinned = !pinned; if (!pinned) hoverOpen = false; syncDrawer(); });
+  $("closeB").addEventListener("click", function () { pinned = false; hoverOpen = false; syncDrawer(); ddb.blur(); });
+  $("helpB").addEventListener("click", function () {
+    var on = panel.classList.toggle("alltips"); $("helpB").setAttribute("aria-pressed", String(on)); $("helpB").setAttribute("aria-label", on ? "Hide all tips" : "Show all tips"); $("helpB").title = on ? "Hide all tips" : "Show all tips";
+  });
+  function dockKeep() { return dock.matches(":hover") || dock.matches(":focus-within"); }
+  function updateDock() { if (WP.wall || pinned || hoverOpen) { dock.classList.remove("show"); return; } dock.classList.toggle("show", dockKeep()); }
+  function pokeDock(ms) { if (WP.wall || pinned || hoverOpen) return; dock.classList.add("show"); clearTimeout(dockT); dockT = setTimeout(updateDock, ms || 2600); }
+  dock.addEventListener("mouseleave", function () { clearTimeout(dockT); dockT = setTimeout(updateDock, 700); });
+  var firstLook = performance.now() + 9000; /* leave the title and controls up for a moment after opening */
+  function wake() { body.classList.remove("idle"); clearTimeout(idleT); if (WP.fade > 0) idleT = setTimeout(function () { body.classList.add("idle"); }, Math.max(WP.fade, firstLook - performance.now())); }
+  $("labB").addEventListener("click", function () { S.label = !S.label; applyUI(); });
+  document.addEventListener("keydown", function (e) {
+    var tg = e.target && e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "Space" && (e.target === body || e.target === cv) && song) { e.preventDefault(); togglePause(); }
+    else if (e.key === "h" || e.key === "H") setHide(!hidden);
+    else if (e.key === "w" || e.key === "W") { WP.wall = !WP.wall; setWall(WP.wall); }
+    else if (e.key === "f" || e.key === "F") toggleFS();
+    else if (e.key === "l" || e.key === "L") { S.label = !S.label; applyUI(); }
+    else if (e.key === "Escape" && (pinned || hoverOpen)) { pinned = false; hoverOpen = false; syncDrawer(); }
+  });
+
+  /* ================= touch ================= */
+  var ptr = { x: -1e4, y: -1e4, down: false, grabbed: false, ox: 0, oy: 0, speed: 0, lastMove: -1e5, lastEv: 0, downT: 0, moved: 0, inside: false, taps: [], heldT: 0, active: false };
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function isInside(x, y, fat) {
+    var dx = x - bp.x, dy = y - (bp.y + TF.dy), d = Math.hypot(dx, dy), idx = Math.round((Math.atan2(dy, dx) + TAU) % TAU / STEP) % N;
+    return d < rim[idx] * R0 * (fat ? 1.3 : 1.05);
+  }
+  function pokeAt(x, y, str) {
+    var ang = Math.atan2(y - bp.y, x - bp.x);
+    for (var i = 0; i < N; i++) { var a = wrapA(i * STEP - ang) / 0.5; vel[i] -= str * Math.exp(-a * a); }
+  }
+  function scare(a) {
+    var tr = TR(); M.fear = clamp(M.fear + a * Math.pow(1 - tr.bold, 1.3), 0, 1.2); M.excite += 0.3 * a; if (a >= 0.3) setFx("Surprised", 900);
+    bp.vy -= R0 * 2.2 * a; for (var i = 0; i < N; i++) vel[i] -= 3 * a;
+    if (M.fear > 0.4 && !LK.hold) { M.name = "Shy"; M.cand = "Shy"; M.candT = 0; }
+  }
+  function forceMood(name) {
+    var st = MOODSTATE[name]; Object.keys(st).forEach(function (k) { M[k] = st[k]; });
+    M.excite = 0; M.eOff = 0; M.vOff = 0; M.idle = 0; M.name = name; M.cand = name; M.candT = 0; LK.mood = name;
+    emit(name === "Sleepy" ? "z" : name === "Cuddly" ? "heart" : name === "Grumpy" ? "puff" : name === "Shy" ? "drop" : name === "Curious" ? "q" : "star", bp.x, bp.y - R0 * 0.9, 5, R0 * 0.5);
+    toast(name);
+  }
+  function poke() {
+    var now = performance.now(), tr = TR(), n;
+    ptr.taps = ptr.taps.filter(function (t) { return now - t < 1400; }); ptr.taps.push(now); n = ptr.taps.length;
+    var dbl = n >= 2 && now - ptr.taps[n - 2] < 330;
+    M.excite += 0.15;
+    if (dbl && M.annoy < 0.5) {
+      bp.vy -= R0 * 4; for (var i = 0; i < N; i++) vel[i] += 2.2 * Math.cos(5 * i * STEP) * S.touch;
+      M.V = clamp(M.V + 0.12, -1, 1); M.excite += 0.3; giggle(); setFx("Wink", 1300); emit("star", bp.x, bp.y - R0 * 0.8, 6, R0 * 0.6); if (tr.aff > 0.5) emit("heart", bp.x, bp.y - R0, 3, R0 * 0.4);
+    } else {
+      M.annoy = clamp(M.annoy + (0.07 + 0.3 * (1 - tr.pat)) * (n > 2 ? 1.5 : 1), 0, 1.2);
+      M.V = clamp(M.V + (tr.aff > 0.5 ? 0.04 : -0.03), -1, 1);
+      if (M.annoy > 0.5) { grr(); emit("puff", bp.x, bp.y - R0, 2, R0 * 0.4); } else { boop(); emit("star", bp.x, bp.y - R0 * 0.8, 2, R0 * 0.5); }
+    }
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    if (!e.isPrimary) return;
+    if (e.pointerType !== "mouse" && e.clientY > H - 110) setTimeout(function () { pokeDock(4000); }, 0);
+    initAudio(); pinned = false; hoverOpen = false; syncDrawer(); hint.className = "gone"; wake();
+    var p = pos(e), now = performance.now(), tr = TR();
+    ptr.x = p.x; ptr.y = p.y; ptr.down = true; ptr.downT = now; ptr.moved = 0; ptr.lastMove = now; ptr.heldT = 0; ptr.speed = 0;
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    ptr.grabbed = isInside(p.x, p.y, e.pointerType !== "mouse");
+    if (ptr.grabbed) { ptr.ox = p.x - bp.x; ptr.oy = p.y - bp.y; M.held = true; cv.classList.add("hold"); pokeAt(p.x, p.y, 5.5 * S.touch); }
+    else {
+      if (popAt(p.x, p.y)) { M.V = clamp(M.V + 0.06, -1, 1); M.curi = Math.min(1, M.curi + 0.3); }
+      else rings.push({ free: true, x: p.x, y: p.y, r: 6, a: 0.8, h: hue });
+      if (S.notice && M.fear < 0.3 && (tr.bold > 0.35 || tr.aff > 0.5)) { M.lure = { x: p.x, y: p.y }; M.lureUntil = now + 2600; M.curi = Math.min(1, M.curi + 0.4); }
+      else if (tr.bold < 0.25) scare(0.15);
+    }
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!e.isPrimary) return;
+    wake(); var p = pos(e), now = performance.now(), dtm = Math.max(1, now - ptr.lastEv), d = Math.hypot(p.x - ptr.x, p.y - ptr.y);
+    if (ptr.x > -9000) ptr.speed += (d / (dtm / 1000) - ptr.speed) * (1 - Math.pow(0.6, Math.min(50, dtm) / 16.7));
+    ptr.lastEv = now; ptr.x = p.x; ptr.y = p.y; ptr.lastMove = now;
+    if (ptr.down) { ptr.moved += d; }
+    else {
+      var ins = isInside(p.x, p.y, false);
+      if (ins !== ptr.inside) {
+        var ang = Math.atan2(p.y - bp.y, p.x - bp.x), str = clamp(ptr.speed / 600, 0.15, 1.2) * S.touch * 2.4 * (ins ? 1 : -0.6);
+        for (var i = 0; i < N; i++) { var a = wrapA(i * STEP - ang) / 0.5; vel[i] -= str * Math.exp(-a * a); }
+        M.excite += 0.03; ptr.inside = ins;
+      }
+    }
+    if (!WP.wall && e.clientY > H - 110) pokeDock(2600);
+  });
+  function pup(e) {
+    if (!ptr.down || (e && e.isPrimary === false)) return; var now = performance.now(), dur = now - ptr.downT; ptr.down = false; cv.classList.remove("hold"); M.held = false;
+    var tap = ptr.grabbed && dur < 280 && ptr.moved < 10; ptr.grabbed = false; if (tap) poke();
+    if (e && e.pointerType && e.pointerType !== "mouse") { ptr.x = -1e4; ptr.y = -1e4; ptr.inside = false; }
+  }
+  cv.addEventListener("pointerup", pup); cv.addEventListener("pointercancel", pup);
+  cv.addEventListener("pointerleave", function (e) { if (!ptr.down && e.pointerType === "mouse") { ptr.x = -1e4; ptr.y = -1e4; ptr.inside = false; } });
+
+  /* ================= hearing ================= */
+  var BE = null;
+  function band(lo, hi, binHz) {
+    var i0 = Math.max(1, Math.ceil(lo / binHz)), i1 = Math.min(freq.length - 1, Math.floor(hi / binHz)), s = 0;
+    for (var i = i0; i <= i1; i++) s += freq[i];
+    return s / Math.max(1, i1 - i0 + 1) / 255;
+  }
+  var ZB = new Float32Array(NB), SIL = { bass: 0, mid: 0, treb: 0, pitch: null, bands: ZB };
+  function measureAnalyser(dt) {
+    analyser.smoothingTimeConstant = Math.pow(0.55, dt * 60); analyser.getByteFrequencyData(freq);
+    var i, j, binHz = ac.sampleRate / analyser.fftSize;
+    if (live) {
+      var pk = 0; for (i = 0; i < freq.length; i++) if (freq[i] > pk) pk = freq[i];
+      liveGain = clamp(liveGain + ((pk > 4 ? 200 / pk : 1) - liveGain) * (1 - Math.pow(0.97, dt * 60)), 1, 10);
+      if (liveGain > 1.02) for (i = 0; i < freq.length; i++) freq[i] = Math.min(255, freq[i] * liveGain);
+    }
+    if (!BE || BE.hz !== binHz) { BE = []; for (j = 0; j <= NB; j++) BE.push(40 * Math.pow(225, j / NB) / binHz); BE.hz = binHz; }
+    for (j = 0; j < NB; j++) {
+      var a0 = Math.max(1, Math.floor(BE[j])), a1 = Math.max(a0, Math.min(freq.length - 1, Math.floor(BE[j + 1]))), sm = 0;
+      for (i = a0; i <= a1; i++) sm += freq[i]; BANDS[j] = sm / (a1 - a0 + 1) / 255;
+    }
+    var bass = band(30, 150, binHz), mid = band(150, 2000, binHz), treb = band(2000, 8000, binHz);
+    var i0 = Math.ceil(200 / binHz), i1 = Math.floor(2200 / binHz), mx = 0, mi = 0, sum = 0, pitch = null;
+    for (i = i0; i <= i1; i++) { sum += freq[i]; if (freq[i] > mx) { mx = freq[i]; mi = i; } }
+    var mean = sum / (i1 - i0 + 1);
+    if (mx > 100 && mx > mean * 2.2) {
+      var midi = 69 + 12 * Math.log(mi * binHz / 440) / Math.LN2;
+      pitch = { chroma: ((midi % 12) + 12) % 12 / 12 * TAU, octN: clamp((midi - 48) / 36, 0, 1) };
+    }
+    return { bass: bass, mid: mid, treb: treb, pitch: pitch, bands: BANDS };
+  }
+  function measureHost(dt) {
+    var a = host.arr, L, v, i, j;
+    if (host.kind === "we" && a.length >= 128) { L = 64; v = new Array(L); for (i = 0; i < L; i++) v[i] = (a[i] + a[i + 64]) / 2; } else { L = a.length; v = a; }
+    var pk = 0; for (i = 0; i < L; i++) if (v[i] > pk) pk = v[i];
+    hostAgc = Math.max(hostAgc * Math.pow(0.9993, dt * 60), pk, 0.04);
+    function avg(l, h) { var s = 0, n = 0; for (var k = Math.floor(l * L); k < Math.floor(h * L); k++) { s += v[k] / hostAgc; n++; } return n ? Math.min(1, s / n) : 0; }
+    for (j = 0; j < NB; j++) {
+      var lo = Math.floor(Math.pow(j / NB, 1.7) * L * 0.9), hi = Math.max(lo + 1, Math.floor(Math.pow((j + 1) / NB, 1.7) * L * 0.9)), s2 = 0;
+      for (i = lo; i < hi && i < L; i++) s2 += v[i] / hostAgc; BANDS[j] = Math.min(1, s2 / (hi - lo));
+    }
+    var lo2 = Math.floor(0.08 * L), hi2 = Math.max(lo2 + 2, Math.floor(0.45 * L)), mx = 0, mi = lo2, sum = 0, pitch = null;
+    for (i = lo2; i < hi2; i++) { sum += v[i]; if (v[i] > mx) { mx = v[i]; mi = i; } }
+    if (mx / hostAgc > 0.5 && mx > sum / (hi2 - lo2) * 1.8) { var u = (mi - lo2) / (hi2 - lo2); pitch = { chroma: ((u * 3) % 1) * TAU, octN: u }; }
+    return { bass: avg(0, 0.08), mid: avg(0.08, 0.45), treb: avg(0.45, 1), pitch: pitch, bands: BANDS };
+  }
+  var apPhase = 0, apChroma = 0, apNext = 0;
+  function measureAuto(dt, t) {
+    apPhase += dt * 1.4; var ph = apPhase % 1, env = Math.exp(-ph * 5.5), j;
+    if (t > apNext) { apChroma = scaleP[Math.floor(Math.random() * 5)] / 12 * TAU; apNext = t + rr(1.2, 2.6); }
+    for (j = 0; j < NB; j++) BANDS[j] = clamp((0.1 + 0.5 * env * Math.exp(-j / 6) + 0.12 * (0.5 + 0.5 * Math.sin(t * 1.3 + j * 0.7))) * 0.55, 0, 1);
+    return {
+      bass: (0.16 + 0.5 * env * (0.75 + 0.25 * Math.sin(apPhase * 0.25))) * 0.55,
+      mid: (0.3 + 0.18 * Math.sin(t * 0.37) + 0.08 * Math.sin(t * 0.91)) * 0.55,
+      treb: (0.2 + 0.12 * Math.sin(t * 0.61 + 1) + 0.05 * Math.sin(t * 2.3)) * 0.55,
+      pitch: { chroma: apChroma, octN: 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.23)) }, bands: BANDS
+    };
+  }
+  var rest = 0;
+  function pickSource(now, dt) {
+    var fresh = host && now - host.t < 1200;
+    if (fresh) { if (hostRaw < 0.015) hostSilent += dt * 1000; else hostSilent = 0; }
+    if (fresh && hostSilent < 2500) return "host";
+    if (live) return "live";
+    if (song && !paused && ac && ac.state === "running") { rest = 0; return "file"; }
+    rest += dt; if (song && rest < 1.2) return null; /* a finished or paused song counts as quiet too, after a moment */
+    if (WP.autopilot) return "auto";
+    return null;
+  }
+
+  /* ================= knowing the song ================= */
+  var SONG = { vibe: "", cand: "", candN: 0, bpm: 0, eng: 0, bright: 0.4, bassR: 0.4, mode: 0, steady: 1, bt: [], chroma: new Float32Array(12), t: 0, age: 0, text: "" };
+  var SV = { Sad: { E: 0.22, V: -0.65 }, Chill: { E: 0.28, V: 0.3 }, Upbeat: { E: 0.62, V: 0.55 }, Rave: { E: 1, V: 0.5 }, Heavy: { E: 0.95, V: -0.05 } };
+  var SVM = { Sad: "Sad", Chill: "Dreamy", Upbeat: "Playful", Rave: "Wild", Heavy: "Wild" };
+  var SVT = { Sad: "a sad, slow one", Chill: "something calm and dreamy", Upbeat: "an upbeat tune", Rave: "a driving techno beat", Heavy: "something loud and heavy", Groove: "a steady groove" };
+  var KMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KMIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  function corr(a, b) {
+    var n = a.length, ma = 0, mb = 0, i, sa = 0, sb = 0, sab = 0;
+    for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+    for (i = 0; i < n; i++) { sa += (a[i] - ma) * (a[i] - ma); sb += (b[i] - mb) * (b[i] - mb); sab += (a[i] - ma) * (b[i] - mb); }
+    return sa > 0 && sb > 0 ? sab / Math.sqrt(sa * sb) : 0;
+  }
+  function songStep(dt, now, A, kind, musicOn, beat) {
+    var i, j;
+    if (!musicOn) { if (SONG.vibe || SONG.age) { SONG.vibe = ""; SONG.cand = ""; SONG.candN = 0; SONG.text = ""; SONG.bt.length = 0; SONG.bpm = 0; SONG.eng = 0; SONG.age = 0; SONG.mode = 0; for (j = 0; j < 12; j++) SONG.chroma[j] = 0; } return; }
+    if (beat) { SONG.bt.push(now); if (SONG.bt.length > 24) SONG.bt.shift(); }
+    if (SONG.eng === 0) SONG.eng = loudS;
+    SONG.age += dt; var ke = 1 - Math.exp(-dt / 5);
+    SONG.eng += (loudS - SONG.eng) * ke;
+    var nu = 0, de = 0; for (j = 0; j < NB; j++) { nu += j * bandS[j]; de += bandS[j]; }
+    if (de > 0.05) SONG.bright += (nu / de / (NB - 1) - SONG.bright) * (1 - Math.exp(-dt / 4));
+    SONG.bassR += (bS / (bS + mS + tS + 0.001) - SONG.bassR) * ke;
+    var dk = Math.exp(-dt / 12); for (j = 0; j < 12; j++) SONG.chroma[j] *= dk;
+    if (A.pitch && kind !== "host") SONG.chroma[Math.round(A.pitch.chroma / TAU * 12) % 12] += dt;
+    SONG.t += dt; if (SONG.t < 0.5) return; SONG.t = 0;
+    var bt = SONG.bt, ib = [];
+    if (bt.length && now - bt[bt.length - 1] > 4000) bt.length = 0;
+    for (i = 1; i < bt.length; i++) { var dd = bt[i] - bt[i - 1]; if (dd > 250 && dd < 1600) ib.push(dd); }
+    if (ib.length >= 6) {
+      var so = ib.slice().sort(function (p, q) { return p - q; }), med = so[Math.floor(so.length / 2)], bpm = 60000 / med, v = 0;
+      while (bpm > 190) bpm /= 2; while (bpm < 50) bpm *= 2;
+      for (i = 0; i < ib.length; i++) v += (ib[i] - med) * (ib[i] - med);
+      SONG.bpm = Math.round(bpm); SONG.steady = Math.sqrt(v / ib.length) / med;
+    } else { SONG.bpm = 0; SONG.steady = 1; }
+    var tot = 0; for (j = 0; j < 12; j++) tot += SONG.chroma[j];
+    if (tot > 3 && kind !== "host") {
+      var cm = -1, cn = -1, rot = new Array(12), r;
+      for (r = 0; r < 12; r++) { for (j = 0; j < 12; j++) rot[j] = SONG.chroma[(j + r) % 12]; cm = Math.max(cm, corr(rot, KMAJ)); cn = Math.max(cn, corr(rot, KMIN)); }
+      SONG.mode += ((cm - cn) - SONG.mode) * 0.3;
+    }
+    if (SONG.age < 4) return;
+    var slow = SONG.bpm === 0 || SONG.bpm < 95, fast = SONG.bpm >= 118 && SONG.bpm <= 160, eng = SONG.eng, br = SONG.bright;
+    var minor = SONG.mode < -0.03, major = SONG.mode > 0.08;
+    var sad = (slow ? 0.4 : 0) + (eng < 0.42 ? 0.3 : 0) + (br < 0.42 ? 0.15 : 0) + (minor ? 0.3 : 0) - (major ? 0.2 : 0), cls;
+    if (fast && SONG.steady < 0.14 && eng > 0.45 && SONG.bassR > 0.38) cls = "Rave";
+    else if (eng > 0.68 && (br > 0.45 || SONG.bpm > 140)) cls = "Heavy";
+    else if (sad >= 0.7) cls = "Sad";
+    else if (eng < 0.34 && (SONG.bpm === 0 || SONG.bpm < 100)) cls = "Chill";
+    else if (SONG.bpm >= 95 && eng > 0.2 && (br > 0.36 || major)) cls = "Upbeat";
+    else cls = "Groove";
+    if (cls === SONG.cand) SONG.candN++; else { SONG.cand = cls; SONG.candN = 1; }
+    if (SONG.candN >= 3 && cls !== SONG.vibe) SONG.vibe = cls;
+    SONG.text = SONG.vibe ? "Hearing " + SVT[SONG.vibe] + (SONG.bpm ? " \u00b7 " + SONG.bpm + " bpm" : "") + (minor ? " \u00b7 minor feel" : major ? " \u00b7 major feel" : "") : "Listening to work out what this is...";
+  }
+  window.__lb = function () { return { vibe: SONG.vibe, cand: SONG.cand, bpm: SONG.bpm, eng: +SONG.eng.toFixed(2), bright: +SONG.bright.toFixed(2), bassR: +SONG.bassR.toFixed(2), mode: +SONG.mode.toFixed(2), steady: +SONG.steady.toFixed(2), mood: M.name, fx: M.fx, E: +M.E.toFixed(2), V: +M.V.toFixed(2) }; };
+
+  /* quick one-off expressions on top of the mood */
+  var FXD = {
+    Surprised: { open: 1.3, eyeS: 1.35, oh: 1, mo: 0, curve: 0, angry: 0 },
+    Dizzy: { spiral: 1, curve: -0.1, mo: 0.2, open: 1 },
+    Wink: { wink: 1, curve: 0.9, mo: 0.25, tongue: 0.8 },
+    Love: { heartE: 1, curve: 0.9, mo: 0.2, happy: 0 },
+    Smirk: { smirk: 1, curve: 0.35, open: 0.65 }
+  };
+  var tearPh = 0, spinA = 0, fxW = 0;
+  function setFx(n, ms) { M.fx = n; M.fxUntil = performance.now() + ms; }
+
+  /* ================= mood ================= */
+  function setTag() {
+    tagTx.textContent = "Feeling " + M.name.toLowerCase();
+    var c = "hsl(" + (MOODS[M.name].w ? MOODS[M.name].hue : 210) + ",80%,66%)"; tagDot.style.background = c; tagDot.style.boxShadow = "0 0 10px " + c;
+  }
+  function updateMood(dt, now, kind, musicOn) {
+    var tr = TR(), t = now / 1000, mw = musicOn ? 1 : (kind === "auto" ? 0.25 : 0), i;
+    ptr.active = ptr.down || (now - ptr.lastMove < 3500 && ptr.x > -9000);
+    ptr.speed *= Math.exp(-dt * 6);
+    var dx = ptr.x - bp.x, dy = ptr.y - bp.y, dist = Math.hypot(dx, dy);
+    M.excite *= Math.exp(-dt * 0.8);
+    if (LK.hold) { M.name = LK.mood; M.cand = M.name; return; }
+    if (musicOn || (ptr.active && dist < R0 * 6) || M.excite > 0.05) M.idle = 0; else M.idle += dt;
+    var taste = 0, tst = S.taste;
+    if (tst === "all") taste = 0.35 * loudS;
+    else if (tst === "bass") taste = 0.9 * bS - 0.4 * Math.max(0, tS * 2.2 - bS);
+    else if (tst === "treble") taste = 1.1 * Math.min(1, tS * 2.5) - 0.35 * bS;
+    else if (tst === "calm") taste = 0.45 * (1 - loudS) - 0.9 * Math.max(0, loudS - 0.55);
+    else taste = loudS - 0.25 * (1 - loudS);
+    taste *= mw;
+    var base = 0.1 + 0.62 * tr.live, drowsy = clamp((M.idle - 25) / 100, 0, 1) * (1 - 0.6 * tr.live) * 0.28;
+    var Et = base - drowsy + loudS * 0.8 * mw + M.excite * 0.5 + M.eOff;
+    var sv = (S.feel && musicOn && SONG.vibe && SV[SONG.vibe]) ? SV[SONG.vibe] : null, emp = sv ? S.empathy * 0.85 : 0;
+    if (sv) Et += (sv.E - Et) * emp;
+    M.E = clamp(M.E + (Et - M.E) * (1 - Math.exp(-dt * 0.55)), 0, 1);
+    if (now > M.nextKick) {
+      var m = tr.moody; M.vOff += (Math.random() - 0.5) * 0.9 * m; M.eOff += (Math.random() - 0.5) * 0.5 * m; M.nextKick = now + (5000 + Math.random() * 14000) / (0.3 + m * 1.4);
+    }
+    M.vOff *= Math.exp(-dt * 0.12); M.eOff *= Math.exp(-dt * 0.12);
+    var noise = (Math.sin(t * 0.07) + Math.sin(t * 0.131 + 2)) * 0.5;
+    var Vt = 0.12 + taste + M.aff * 0.7 - M.annoy * 0.9 - M.fear * 0.5 + M.vOff + 0.25 * tr.moody * noise;
+    if (sv) Vt += (sv.V - Vt) * emp;
+    M.V = clamp(M.V + (Vt - M.V) * (1 - Math.exp(-dt * 0.7)), -1, 1);
+    // touch effects
+    var petting = false;
+    if (ptr.down && ptr.grabbed) { if (ptr.speed < 140) ptr.heldT += dt; else ptr.heldT = 0; petting = ptr.heldT > 0.5; if (ptr.speed > 900) { M.annoy += dt * 0.35 * (1 - tr.pat); M.excite += dt * 0.5; M.shakeT += dt; if (M.shakeT > 0.8) { setFx("Dizzy", 1800); M.shakeT = 0; } } else M.shakeT = 0; }
+    else { ptr.heldT = 0; if (!ptr.down && ptr.inside && now - ptr.lastMove < 150 && ptr.speed > 25 && ptr.speed < 520) petting = true; if (!ptr.down && ptr.inside && ptr.speed > 1000) M.annoy += dt * 0.2 * (1 - tr.pat); }
+    if (petting && M.aff > 0.6 && now > M.fxNext) { setFx("Love", 2200); M.fxNext = now + 9000; }
+    M.petting = petting; purr += ((petting && M.aff > 0.25 ? 1 : 0) - purr) * (1 - Math.exp(-dt * 3));
+    M.annoy = clamp(M.annoy - dt * (0.04 + 0.2 * tr.pat) + (taste < -0.2 ? dt * -taste * 0.18 * (1.15 - tr.pat) : 0), 0, 1.2);
+    M.aff = clamp(M.aff + (petting ? dt * 0.45 * (0.3 + 0.7 * tr.aff) : 0) - dt * 0.035, 0, 1);
+    if (petting) { M.V = clamp(M.V + dt * 0.25, -1, 1); if (Math.random() < dt * 1.2 * S.sparkles) emit("heart", bp.x + rr(-0.5, 0.5) * R0, bp.y - R0 * 0.9, 1, 0); }
+    var approach = ptr.active && !ptr.down && ptr.speed > 700 && dist < R0 * 3.5;
+    M.fear = Math.max(0, M.fear - dt * 0.4); if (approach) M.fear += dt * 0.9 * Math.pow(1 - tr.bold, 1.3);
+    var ct = (S.notice && ptr.active && !M.held && dist < Math.min(W, H) * 0.6 && M.E > 0.15) ? tr.cur : 0;
+    M.curi += (ct - M.curi) * (1 - Math.exp(-dt * 1.5));
+    var want, songMood = (sv && S.empathy > 0.3) ? SVM[SONG.vibe] : "";
+    if (M.fear > 0.4) want = "Shy";
+    else if (M.annoy > (songMood ? 0.7 : 0.5)) want = "Grumpy";
+    else if (songMood && M.aff > 0.6) want = "Cuddly";
+    else if (songMood) want = (songMood === "Playful" && M.E > 0.78) ? "Hyped" : songMood;
+    else if (M.E < 0.2) want = "Sleepy";
+    else if (M.aff > 0.45 && M.E < 0.65) want = "Cuddly";
+    else if (M.E > 0.7 && M.V > -0.05) want = "Hyped";
+    else if (M.V > 0.28 && M.E > 0.38) want = "Playful";
+    else if (M.curi > 0.45) want = "Curious";
+    else want = "Mellow";
+    if (want !== M.name) {
+      if (want === M.cand) M.candT += dt; else { M.cand = want; M.candT = 0; }
+      if (M.candT > 0.9 || want === "Shy") {
+        M.name = want; M.candT = 0;
+        emit(want === "Sleepy" ? "z" : want === "Cuddly" ? "heart" : want === "Grumpy" ? "puff" : want === "Shy" ? "drop" : want === "Curious" ? "q" : "star", bp.x, bp.y - R0 * 0.9, 4, R0 * 0.5);
+      }
+    } else M.candT = 0;
+  }
+
+  /* ================= simulation ================= */
+  var maxR = 1, MKEYS = Object.keys(Z), emAcc = 0, FACE = newFace(), shownMood = "";
+  function update(dt, now, A, kind) {
+    var t = now / 1000, tr = TR(), i, th, musicOn = kind === "file" || kind === "live" || kind === "host";
+    sizeNow();
+    var bk = 1 - Math.exp(-dt * 5);
+    bS += (A.bass - bS) * bk; mS += (A.mid - mS) * bk; tS += (A.treb - tS) * bk;
+    loudS += (clamp(bS * 0.55 + mS * 0.45 + tS * 0.5, 0, 1) - loudS) * (1 - Math.exp(-dt * 2));
+    for (i = 0; i < NB; i++) { var tv = A.bands[i]; bandS[i] += (tv - bandS[i]) * (1 - Math.exp(-dt * (tv > bandS[i] ? 30 : 7))); }
+    var beat = isBeat(A.bass, dt, now - lastBeat) && kind !== "auto";
+    songStep(dt, now, A, kind, musicOn, beat);
+    if (beat && A.bass > 0.85 && avgBass < 0.32 && !M.fx) setFx("Surprised", 700);
+    updateMood(dt, now, kind, musicOn);
+    var tg = MOODS[M.name], kp = 1 - Math.exp(-dt * 2.2);
+    for (i = 0; i < MKEYS.length; i++) { var k = MKEYS[i]; if (k === "hue") PR.hue = hueMix(PR.hue, tg.hue, kp); else PR[k] += (tg[k] - PR[k]) * kp; }
+    tintNow.h = PR.hue; tintNow.w = PR.w * S.tint;
+    if (A.pitch) rotA += wrapA(A.pitch.chroma - rotA) * Math.min(1, 2.5 * dt);
+    if (beat) {
+      lastBeat = now; pulse = 1; beatCount++; hue = (hue + 22 * Math.min(S.hueSpeed, 2)) % 360;
+      var a0 = rr(0, TAU), mm = 2 + Math.floor(Math.random() * 4), amp = 3.2 * S.beat * (0.5 + A.bass) * (0.6 + 0.6 * PR.amp);
+      for (i = 0; i < N; i++) vel[i] += amp * (0.55 * Math.cos(mm * (i * STEP - a0)) + 0.45);
+      if (S.rings > 0) rings.push({ r: R0 * 0.95, a: 0.9, h: hue });
+      if (S.hop > 0) { bp.vy -= R0 * 3.2 * S.hop * (0.4 + A.bass); bp.vx += rr(-1, 1) * R0 * 0.9 * S.hop * PR.spd; }
+      M.excite += 0.04; hopWord();
+      if (tr.bold < 0.3 && A.bass > 0.75) scare(0.05);
+    }
+    pulse *= Math.exp(-6 * dt);
+
+    /* eyes */
+    var gtx, gty, dxp = ptr.x - bp.x, dyp = ptr.y - bp.y, dp = Math.hypot(dxp, dyp) || 1;
+    if (ptr.active && S.notice) {
+      var mg = Math.min(1, dp / (R0 * 2)); gtx = dxp / dp * mg; gty = dyp / dp * mg;
+      if (PR.shy > 0.5) { gtx = -gtx * 0.8; gty = 0.6; }
+    } else { var am = 0.25 + 0.5 * tr.cur; gtx = Math.sin(t * 0.5) * am; gty = Math.sin(t * 0.37 + 1) * am * 0.5; }
+    var gk = 1 - Math.exp(-dt * 7); gaze.x += (gtx - gaze.x) * gk; gaze.y += (gty - gaze.y) * gk;
+    var bf = 1;
+    if (blinkT < 0 && now > blinkAt) { blinkT = now; blinkAt = now + rr(2000, 5500) / Math.max(0.2, PR.blink); }
+    if (blinkT >= 0) { var bph = (now - blinkT) / 160; if (bph >= 1) blinkT = -1; else bf = Math.abs(bph * 2 - 1); }
+    singing += ((musicOn ? bS : 0) - singing) * (1 - Math.exp(-dt * 6));
+    breathPh += dt * TAU * (0.12 + 0.3 * M.E);
+    FACE.open = PR.open * bf; FACE.eyeS = PR.eyeS * (0.9 + 0.2 * M.E); FACE.curve = PR.curve;
+    FACE.mo = PR.mo + singing * 0.7 * (1 - PR.sadBrow * 0.85) + (M.name === "Sleepy" ? 0.12 * (0.5 + 0.5 * Math.sin(breathPh)) : 0);
+    FACE.happy = PR.happy; FACE.angry = PR.angry; FACE.shy = PR.shy; FACE.gx = gaze.x; FACE.gy = gaze.y;
+    FACE.tear = PR.tear; FACE.heartE = PR.heartE; FACE.starE = PR.starE; FACE.spiral = PR.spiral; FACE.tongue = PR.tongue; FACE.wink = PR.wink; FACE.smirk = PR.smirk; FACE.sadBrow = PR.sadBrow; FACE.oh = PR.oh;
+    tearPh = (tearPh + dt * 0.5) % 1; spinA += dt * 6; FACE.tp = tearPh; FACE.spin = spinA;
+    if (M.name === "Wild" && now > M.fxNext && !M.fx) { setFx("Dizzy", 1500); M.fxNext = now + rr(6000, 11000); }
+    if ((M.name === "Mellow" || M.name === "Playful") && now > M.smirkAt && !M.fx) { setFx("Smirk", 2600); M.smirkAt = now + rr(14000, 34000); }
+    var fxOn = M.fx && now < M.fxUntil; fxW += ((fxOn ? 1 : 0) - fxW) * (1 - Math.exp(-dt * 14));
+    if (M.fx && !fxOn && fxW < 0.02) M.fx = "";
+    if (M.fx) { var fd = FXD[M.fx]; for (var fk in fd) FACE[fk] += (fd[fk] - FACE[fk]) * fxW; }
+
+    /* rim physics */
+    var K = 260 - 2.35 * S.jelly, zeta = 0.95 - 0.85 * S.bounce / 100, C = 2 * Math.sqrt(K) * zeta, Cp = 6000;
+    var kick = (tS * S.shimmer * 1.4 + PR.spike * 0.6 + purr * 0.3) * Math.sqrt(dt * 60);
+    if (kick > 0.001) for (i = 0; i < N; i++) vel[i] += (Math.random() - 0.5) * kick;
+    var sub = Math.max(1, Math.ceil(dt * 120)), hh = dt / sub, s2, mean, l, r, ac2;
+    for (s2 = 0; s2 < sub; s2++) {
+      mean = 0; for (i = 0; i < N; i++) mean += dsp[i]; mean /= N;
+      for (i = 0; i < N; i++) { l = dsp[i === 0 ? N - 1 : i - 1]; r = dsp[i === N - 1 ? 0 : i + 1]; ac2 = -K * dsp[i] - C * vel[i] + Cp * (l + r - 2 * dsp[i]) - 60 * mean; vel[i] += ac2 * hh; }
+      for (i = 0; i < N; i++) { dsp[i] += vel[i] * hh; if (dsp[i] > 0.9) dsp[i] = 0.9; else if (dsp[i] < -0.6) dsp[i] = -0.6; }
+    }
+    /* resting shape plus music */
+    phs[0] += dt * 0.7 * PR.spd; phs[1] -= dt * 0.9 * PR.spd; phs[2] += dt * 1.3 * PR.spd; phs[3] -= dt * 1.7 * PR.spd;
+    var spK = clamp(S.spikes + PR.spike, 0, 1.4); phSp += dt * (0.5 + spK * 2) * PR.spd;
+    var amW = S.wobble * PR.amp, scl = PR.puff * (1 + 0.11 * bS * S.swell + 0.07 * pulse * S.beat);
+    scl *= 1 + (0.02 + 0.025 * (1 - M.E)) * Math.sin(breathPh) + purr * 0.012 * Math.sin(t * 88);
+    maxR = 1; var rw = 0.3 * S.rim * (0.4 + 0.6 * Math.min(1.3, PR.amp));
+    for (i = 0; i < N; i++) {
+      th = i * STEP; var q = th - rotA;
+      var und = amW * (0.05 * Math.sin(2 * q + phs[0]) + 0.04 * Math.sin(3 * q + phs[1]) + 0.028 * Math.sin(5 * q + phs[2]) + 0.018 * Math.sin(7 * q + phs[3]));
+      var spT = spK > 0.01 ? spK * 0.3 * (Math.pow(Math.abs(Math.sin(6 * th + phSp)), 6) - 0.3125) : 0;
+      var u = Math.abs(wrapA(th - Math.PI / 2)) / Math.PI, bi = u * (NB - 1), b0 = Math.floor(bi), b1 = Math.min(NB - 1, b0 + 1), fr = bi - b0;
+      dnc[i] = Math.pow(bandS[b0] * (1 - fr) + bandS[b1] * fr, 1.5);
+      var rv = (1 + und + spT) * scl + dsp[i] + dnc[i] * rw; rim[i] = rv < 0.25 ? 0.25 : rv; if (rim[i] > maxR) maxR = rim[i];
+    }
+
+    /* body position */
+    var Rp = R0 * Math.max(1, PR.puff) * 1.05;
+    wanderT += dt * 0.35 * PR.spd;
+    /* the open panel and the player are solid: they push it aside and it bounces off them */
+    var pw = panel.offsetWidth + 14, dk = dock.offsetHeight + 18, ck = 1 - Math.exp(-dt * 9);
+    coverR += ((dd.classList.contains("open") && W - pw > Rp * 2.3 ? pw : 0) - coverR) * ck;
+    coverB += ((dock.classList.contains("show") && H - dk > Rp * 2.6 ? dk + 44 : 0) - coverB) * ck;
+    var Wr = W - coverR, Hb = H - coverB, Ax = Math.max(0, Wr / 2 - Rp * 1.5) * S.roam, Ay = Math.max(0, Hb / 2 - Rp * 1.5) * S.roam;
+    var tx = Wr / 2 + Ax * (0.7 * Math.sin(wanderT * 1.42) + 0.3 * Math.sin(wanderT * 2.26 + 2)), ty = Hb / 2 + Ay * (0.7 * Math.sin(wanderT * 1.06 + 1) + 0.3 * Math.sin(wanderT * 1.94));
+    var grab = ptr.down && ptr.grabbed;
+    if (grab) { tx = ptr.x - ptr.ox; ty = ptr.y - ptr.oy; }
+    else if (M.lure && now < M.lureUntil) { tx = M.lure.x; ty = M.lure.y; }
+    else if (S.notice && ptr.active && !ptr.down) {
+      var dist = dp, f = clamp(1 - dist / (R0 * 4.5), 0, 1), att = (tr.bold - 0.42) * 1.9, mag;
+      if (M.fear > 0.3 || PR.shy > 0.5) att = -1.1;
+      if (att > 0) mag = Math.min(att * f * R0 * 2.2, Math.max(0, dist - R0 * 1.1)); else mag = att * f * R0 * 3.2;
+      mag *= (0.3 + 0.7 * M.E) * S.touch; tx += dxp / dp * mag; ty += dyp / dp * mag;
+    }
+    var kk = grab ? 38 : 7, cd = grab ? 11 : 4.2;
+    bp.vx += ((tx - bp.x) * kk - bp.vx * cd) * dt; bp.vy += ((ty - bp.y) * kk - bp.vy * cd) * dt; bp.x += bp.vx * dt; bp.y += bp.vy * dt;
+    var mgn = Rp * 0.95, imp;
+    if (bp.x < mgn) { imp = -bp.vx; bp.x = mgn; if (bp.vx < 0) { bp.vx = grab ? 0 : -bp.vx * 0.55; wallHit(imp, Math.PI); } }
+    else if (bp.x > Wr - mgn) { imp = bp.vx; bp.x = Wr - mgn; if (bp.vx > 0) { bp.vx = grab ? 0 : -bp.vx * 0.55; wallHit(imp, 0); } }
+    if (bp.y < mgn) { imp = -bp.vy; bp.y = mgn; if (bp.vy < 0) { bp.vy = grab ? 0 : -bp.vy * 0.55; wallHit(imp, -Math.PI / 2); } }
+    else if (bp.y > Hb - mgn) { imp = bp.vy; bp.y = Hb - mgn; if (bp.vy > 0) { bp.vy = grab ? 0 : -bp.vy * 0.55; wallHit(imp, Math.PI / 2); } }
+    var spd = Math.hypot(bp.vx, bp.vy), sq = 1 + clamp(spd / (R0 * 9), 0, 0.4) * S.squish;
+    TF.s += (sq - TF.s) * Math.min(1, dt * 12);
+    if (spd > 2) { TF.ux = bp.vx / spd; TF.uy = bp.vy / spd; }
+    TF.sx = 1 + PR.sag * 0.6; TF.sy = 1 - PR.sag; TF.dy = PR.sag * R0 * 0.9;
+    tilt += (clamp(bp.vx * 0.0003, -0.25, 0.25) + clamp(PR.amp - 1.5, 0, 1) * 0.2 * Math.sin(t * 8) - tilt) * Math.min(1, dt * 8);
+    hue = (hue + (0.4 + mS * 1.2) * S.hueSpeed * dt * 60) % 360;
+
+    /* floating bits */
+    var rate = 0, ty2 = "dot";
+    switch (M.name) {
+      case "Sleepy": rate = 0.6; ty2 = "z"; break; case "Cuddly": rate = 1.4; ty2 = "heart"; break; case "Hyped": rate = 6; ty2 = "star"; break;
+      case "Playful": rate = 2; ty2 = "star"; break; case "Grumpy": rate = 2.2; ty2 = "puff"; break; case "Shy": rate = 0.7; ty2 = "drop"; break;
+      case "Curious": rate = 0.4; ty2 = "q"; break; case "Sad": rate = 0.9; ty2 = "drop"; break; case "Dreamy": rate = 1.3; ty2 = "dot"; break; case "Wild": rate = 9; ty2 = "star"; break; default: rate = 0.8; ty2 = "dot";
+    }
+    emAcc += dt * rate * S.sparkles;
+    while (emAcc >= 1) {
+      emAcc -= 1; var ea = rr(0, TAU);
+      if (ty2 === "z" || ty2 === "q" || ty2 === "heart" || ty2 === "drop") emit(ty2, bp.x + R0 * 0.4 * rr(-1, 1), bp.y - R0 * 0.95, 1, 0);
+      else emit(ty2, bp.x + Math.cos(ea) * R0 * 1.05, bp.y + Math.sin(ea) * R0 * 1.05, 1, 0);
+    }
+    if (musicOn && loudS > 0.2 && Math.random() < dt * 1.6 * loudS * S.sparkles) emit("note", bp.x + R0 * rr(-0.8, 0.8), bp.y - R0 * 0.9, 1, 0);
+  }
+  function wallHit(imp, ang) {
+    if (imp < 40) return; var s = imp / R0 * 0.35 * S.squish;
+    for (var i = 0; i < N; i++) { var w = Math.max(0, Math.cos(i * STEP - ang)); vel[i] -= s * w; }
+  }
+
+  /* ================= drawing a frame ================= */
+  function render(now, dt) {
+    var t = now / 1000, glowing = S.blend === "glow", i, step;
+    acc += dt; step = acc >= STEP60 - 0.002; if (step) acc = Math.min(acc - STEP60, STEP60);
+    /* yesterday's picture, a little fainter */
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, cv.width, cv.height); ctx.globalAlpha = Math.pow(1 - Math.max(0.03, 1 - 0.97 * Math.pow(S.trail / 100, 0.6)), Math.max(1, dt / STEP60));
+    ctx.drawImage(trailC, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
+    if (S.shadow) {
+      var sy = bp.y + R0 * PR.puff * 1.18, sg = ctx.createRadialGradient(bp.x, sy, 0, bp.x, sy, R0 * 0.95), sa = DS.light ? 0.22 : 0.35;
+      sg.addColorStop(0, "rgba(0,0,0," + sa + ")"); sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.save(); ctx.translate(bp.x, sy); ctx.scale(1, 0.22); ctx.translate(-bp.x, -sy); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(bp.x, sy, R0 * 0.95, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    ctx.save(); ctx.globalCompositeOperation = glowing ? "lighter" : "source-over";
+    for (i = rings.length - 1; i >= 0; i--) {
+      var rg = rings[i]; rg.r += (rg.free ? 260 : 200 + bS * 380) * dt; rg.a -= dt * (rg.free ? 1.4 : 0.95);
+      if (rg.a <= 0) { rings.splice(i, 1); continue; }
+      ctx.strokeStyle = pcol(rg.h, 72, Math.min(1, rg.a * 0.55 * (rg.free ? 1 : S.rings)), S, tintNow); ctx.lineWidth = (1.5 + rg.a * 3);
+      ctx.beginPath(); ctx.arc(rg.free ? rg.x : bp.x, rg.free ? rg.y : bp.y + TF.dy, rg.r, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+    drawBody(ctx, S, rim, bp.x, bp.y, R0, hue, TF, dpr, t, tintNow);
+    if (S.face !== "none") drawFace(ctx, faceInk(S), bp.x, bp.y + TF.dy, R0 * PR.puff, FACE, tilt, S.face === "full");
+    drawParts(dt);
+    if (step) { trailG.clearRect(0, 0, trailC.width, trailC.height); trailG.drawImage(cv, 0, 0); }
+    drawAir();
+    if (step) { paintSky(now, Math.max(dt, STEP60)); drawWave(); if ((miniN = !miniN)) drawMini(t); }
+    var ty = bp.y + R0 * (maxR + 0.2) + TF.dy; tagY += (ty - tagY) * (Math.abs(ty - tagY) > R0 ? 1 : 1 - Math.exp(-dt * 14));
+    tagEl.style.transform = "translate(" + bp.x.toFixed(2) + "px," + Math.min(tagY, H - Math.max(54, coverB + 10)).toFixed(2) + "px) translateX(-50%)";
+    if (shownMood !== M.name) { shownMood = M.name; setTag(); tagEl.classList.remove("pop"); void tagEl.offsetWidth; tagEl.classList.add("pop"); }
+  }
+  var tagY = 0, miniN = false, hopAt = 0;
+  /* the Controls button is a small copy of the blob, same shape and same face */
+  function drawMini(t) {
+    var n = mini.width; miniG.clearRect(0, 0, n, n);
+    drawBody(miniG, UIST, rim, n / 2, n * 0.51, n * 0.31, hue, null, 0.3, t, tintNow); drawFace(miniG, "rgba(24,14,48,0.9)", n / 2, n * 0.51, n * 0.31, FACE, tilt, true);
+  }
+  /* the title hops along with the beat */
+  function hopWord() {
+    var now = performance.now(); if (now - hopAt < 330 || body.classList.contains("idle") || body.classList.contains("uihide") || !word.animate) return; hopAt = now;
+    word.querySelectorAll("i").forEach(function (l, i) { l.animate([{ translate: "0 0", scale: "1 1" }, { translate: "0 -0.16em", scale: "0.94 1.08", offset: 0.35 }, { translate: "0 0", scale: "1.08 0.9", offset: 0.7 }, { translate: "0 0", scale: "1 1" }], { duration: 330, delay: i * 14, easing: "ease-out" }); });
+  }
+  function updateMeters() {
+    mhear.textContent = S.feel ? SONG.text : ""; mhear.hidden = !mhear.textContent;
+    mname.textContent = M.name; mblurb.textContent = BLURB[M.name] + (LK.hold ? " (held)" : "");
+    var c = "hsl(" + (MOODS[M.name].w ? MOODS[M.name].hue : 210) + ",80%,66%)"; mdot.style.background = c; mdot.style.boxShadow = "0 0 12px " + c;
+    bars.E.style.width = Math.round(clamp(M.E, 0, 1) * 100) + "%"; bars.V.style.width = Math.round((clamp(M.V, -1, 1) + 1) / 2 * 100) + "%";
+    bars.A.style.width = Math.round(clamp(M.annoy, 0, 1) * 100) + "%"; bars.F.style.width = Math.round(clamp(M.aff, 0, 1) * 100) + "%";
+    MOOD_LIST.forEach(function (n) { moodBtns[n].setAttribute("aria-pressed", String(M.name === n)); });
+  }
+
+  /* ================= main loop ================= */
+  var prevT = performance.now(), nextT = 0, uiT = 0, rotIx = 0, fpsNow = 0, pace = { d: [], best: 1e3, bad: 0, good: 0, hold: 20, skip: 0, trial: 0 };
+  /* Keep up with the screen. If a slow device cannot draw every refresh, draw at a lower resolution rather than dropping frames, and go back up when it can. */
+  function keepPace(ms) {
+    if (ms > 120 || document.hidden) { pace.d.length = 0; return; }
+    pace.d.push(ms); if (pace.d.length < 120) return;
+    var d = pace.d.sort(function (a, b) { return a - b; }), mean = d.reduce(function (a, b) { return a + b; }, 0) / 120; pace.d = []; fpsNow = 1000 / mean;
+    if (WP.fps) return;
+    if (pace.skip) { pace.skip--; return; }
+    if (pace.trial) { if (mean > pace.trial * 0.92) { rs = Math.min(1, rs / 0.8); pace.best = d[12]; resize(); } pace.trial = 0; return; } /* it did not help, so sharpness is not the problem */
+    pace.best = Math.min(pace.best, d[12]);
+    if (mean > pace.best * 1.3) { pace.good = 0; if (++pace.bad >= 3 && rs > 0.5) { pace.bad = 0; pace.trial = mean; pace.skip = 1; pace.hold = Math.min(600, pace.hold * 2); rs *= 0.8; resize(); } }
+    else { pace.bad = 0; if (rs < 1 && ++pace.good > pace.hold) { pace.good = 0; rs = Math.min(1, rs / 0.8); resize(); } }
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (WP.fps) { if (now < nextT - 2) return; nextT = Math.max(nextT + 1000 / WP.fps, now); }
+    var raw = now - prevT, dt = clamp(raw / 1000, 0, 0.05); prevT = now; keepPace(raw);
+    var kind = pickSource(now, dt), A = null;
+    if (kind === "file" || kind === "live") A = measureAnalyser(dt);
+    else if (kind === "host") A = measureHost(dt);
+    else if (kind === "auto") A = measureAuto(dt, now / 1000);
+    update(dt, now, A || SIL, kind); moveAir(dt, now);
+    render(now, dt);
+    if (now - uiT > 100) {
+      uiT = now;
+      if (song && ac) {
+        var el2 = elapsed(), dur = song.buf.duration;
+        if (!scrubbing) tls.forEach(function (t) { t.input.value = el2 / dur * 1000; paint(t.input); t.cur.textContent = fmt(el2); });
+        dTime.textContent = fmt(el2) + " / " + fmt(dur);
+      }
+      hostLine.textContent = (host && now - host.t < 1500) ? "Hearing your computer's audio through the wallpaper app." : "";
+      if (fpsNow) fpsLine.textContent = "Drawing " + Math.round(fpsNow) + " frames a second right now."; else fpsLine.textContent = "";
+      updateMeters();
+    }
+    if (WP.wall && WP.rotate > 0 && now - lastRot > WP.rotate * 60000) {
+      var all = BUILT.concat(customP), p = all[rotIx++ % all.length];
+      applyPreset(p.s, p.name, true);
+    }
+  }
+
+  /* ================= start ================= */
+  setWord(word.textContent); ready = true; paintParts();
+  renderGallery(); renderQueue(); resetNow(); applyUI(); showTab("music"); setTag(); shownMood = M.name;
+  setWall(WP.wall);
+  /* it drops in from the top */
+  bp.y = R0; bp.vy = R0 * 7; for (var i0 = 0; i0 < N; i0++) vel[i0] = 1.6 * Math.cos(2 * i0 * STEP); skyX = cx; skyY = cy; tagY = bp.y;
+  setTimeout(function () { pokeDock(8000); }, 900);
+  wake();
+  /* Draw each tab once, unseen, before the picture starts. The first time a device meets an effect its graphics driver needs a moment, and this way that never interrupts anything. */
+  (function warm(i) {
+    var t = !WP.wall && tabList[i], d = $("panel");
+    if (!t) { d.style.transition = "none"; body.classList.remove("warm"); d.offsetWidth; d.style.transition = ""; /* gone at once: fading out, it would open for a mouse that rests there */ showTab(tabList[0].id); requestAnimationFrame(frame); return; }
+    body.classList.add("warm");
+    showTab(t.id); requestAnimationFrame(function () { requestAnimationFrame(function () { warm(i + 1); }); });
+  })(0);
+
+  /* The screen stays on while it plays, listens or runs as wallpaper, and for three minutes after a touch. Browsers only allow this right after one. */
+  (function () {
+    if (!navigator.wakeLock) return;
+    var lock = null, asking = false, touched = 0;
+    function want() { return !document.hidden && ((song && !paused) || busy || live || WP.wall || Date.now() - touched < 180000); }
+    function check(e) {
+      if (e) touched = Date.now();
+      if (!want()) { if (lock) lock.release(); return; }
+      if (lock || asking) return;
+      asking = true; navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, function () {}).then(function () { asking = false; });
+    }
+    document.addEventListener("pointerup", check, true); document.addEventListener("keydown", check, true); setInterval(function () { check(); }, 5000);
+  })();
+})();
+</script>
+<script data-web>
+if (/^https?:$/.test(location.protocol) && navigator.serviceWorker) addEventListener("load", function () {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+});
+</script>
+
+</body></html>
