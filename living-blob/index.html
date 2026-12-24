@@ -1563,7 +1563,7 @@ body.idle #cv, body.wall #cv { cursor: none; }
   addSwitch(wIntro, WP, "autopilot", "Hum to itself when quiet", "When no music is playing, a gentle built-in rhythm gives it something to hum along to. Turn it off if you only want it to move with real sound.");
   var hostLine = el("div", "status"); wIntro.appendChild(hostLine);
   if (APPLE && !navigator.standalone) {
-    var wHome = sec(pWall, "Put it on your Home Screen", "Then it opens like an app, fills the screen and also works without internet."), hs = el("ol", "steps");
+    var wHome = sec(pWall, "Put it on your Home Screen", "Then it opens like an app and fills the screen. After its first start there, it also works without internet."), hs = el("ol", "steps");
     ["Tap the menu button beside the address, then Share.", "Scroll down and tap Add to Home Screen.", "Tap Add."].forEach(function (x) { hs.appendChild(el("li", null, x)); }); wHome.appendChild(hs);
   }
   var wGet = sec(pWall, "Put it on your desktop", "A web page cannot set itself as your wallpaper. A small free app can show it for you.");
