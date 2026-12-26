@@ -1,0 +1,10 @@
+name: Check
+options: { bundleIdPrefix: check.safari, deploymentTarget: { iOS: "18.0" } }
+targets:
+  Check:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SafariCheck.swift]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGN_IDENTITY: "-", CODE_SIGN_STYLE: Manual, CODE_SIGNING_REQUIRED: NO, PRODUCT_BUNDLE_IDENTIFIER: check.safari.ui } }
+schemes:
+  Check: { build: { targets: { Check: [test] } }, test: { targets: [Check] } }

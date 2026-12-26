@@ -1,0 +1,19 @@
+name: Safari check
+on: { push: { branches: [check] } }
+permissions: { contents: write }
+jobs:
+  safari:
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, xcode-27] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash check/safari.sh 2>&1 | tee /tmp/run.txt
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p /tmp/pictures && cp /tmp/run.txt /tmp/pictures/ && cd /tmp/pictures
+          for f in *.png; do [ -e "$f" ] && sips -s format jpeg -s formatOptions 80 -Z 1500 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
+          b="result-${{ matrix.mac }}"; git init -q . && git checkout -q --orphan "$b" && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Safari check, run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" "$b"
