@@ -1,0 +1,57 @@
+# Builds both apps for Android and for iPhone and iPad on GitHub's free machines for public repositories.
+# The project itself is not public: it arrives sealed with a key that exists only on the machine that asked for it (sealed.mjs).
+name: Phone apps
+on: { push: { branches: [build] } }
+permissions: { contents: write }
+defaults: { run: { shell: bash } }
+jobs:
+  app:
+    name: ${{ matrix.app }} ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix: { system: [iphone], app: [living-blob, kaleido-chime] }
+    runs-on: ${{ matrix.system == 'android' && 'ubuntu-latest' || 'macos-26-intel' }} # the older Macs often have no machine free
+    timeout-minutes: 90
+    env: { APP: "${{ matrix.app }}", SYSTEM: "${{ matrix.system }}", GH_TOKEN: "${{ github.token }}", ONLY_CHECK: "yes" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: node sealed.mjs key
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - if: matrix.system == 'android'
+        uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          rustup update stable --no-self-update && rustup default stable
+          if [ "$SYSTEM" = android ]; then rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          else rustup target add aarch64-apple-ios x86_64-apple-ios; fi
+      - run: node sealed.mjs open /tmp/app
+      - run: cd /tmp/app && npm ci
+      - if: matrix.system == 'android'
+        run: |
+          cd /tmp/app && npx tauri android init --ci > /tmp/init.txt 2>&1 || { tail -20 /tmp/init.txt; exit 1; }
+          node tools/android-setup.mjs && npx tauri icon icon.svg > /dev/null
+          npx tauri android build --apk --target aarch64 armv7 x86_64 > /tmp/build.txt 2>&1 || { grep -E 'error|FAILED|went wrong' -A8 /tmp/build.txt | tail -60; exit 1; }
+          bash tools/android-sign.sh /tmp/files
+      - if: matrix.system == 'iphone'
+        run: |
+          cd /tmp/app && npx tauri ios init --ci > /tmp/init.txt 2>&1 || { tail -20 /tmp/init.txt; exit 1; }
+          npx tauri icon icon.svg > /dev/null
+          [ "$ONLY_CHECK" = yes ] && exit 0
+          npx tauri ios build --no-sign --target aarch64 > /tmp/build.txt 2>&1 || { grep -E 'error|FAILED|went wrong' -A8 /tmp/build.txt | tail -60; exit 1; }
+          mkdir -p /tmp/files && cp src-tauri/gen/apple/build/arm64/*.ipa /tmp/files/
+      - run: '[ "$ONLY_CHECK" = yes ] || node sealed.mjs done /tmp/files'
+      - name: Try the lock with a stand-in page and throwaway passkeys
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          cd /tmp/app; mkdir -p /tmp/pictures
+          if [ "$SYSTEM" = android ]; then bash tools/check/android.sh /tmp/files/*.apk /tmp/pictures 2>&1 | tee /tmp/pictures/run.txt
+          else rm -rf src-tauri/gen/apple/build; mkdir -p page && cp tools/check/stand-in.html page/app.html && node tools/lock.mjs
+            npx tauri ios build --debug --target x86_64 > /tmp/sim.txt 2>&1 || true # the newest Xcode builds the app for the simulator and then fails to pack it, which does not matter here
+            if ! find src-tauri/gen/apple/build -name '*.app' -not -path '*xcarchive*' 2> /dev/null | grep -q .; then sim=$(find ~/Library/Developer/Xcode/DerivedData -path '*iphonesimulator/*' -name '*.app' -prune | head -1); [ -n "$sim" ] || { tail -30 /tmp/sim.txt | tee /tmp/pictures/run.txt; exit 1; }; mkdir -p src-tauri/gen/apple/build/simulator && cp -R "$sim" src-tauri/gen/apple/build/simulator/; fi
+            bash tools/check/iphone.sh /tmp/pictures "$(head -1 passkeys.txt)" 2>&1 | tee /tmp/pictures/run.txt; fi
+      - if: always()
+        run: |
+          mkdir -p /tmp/pictures; cd /tmp/pictures; for f in *.png; do [ -e "$f" ] || continue; if [ "$SYSTEM" = iphone ]; then sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; fi; done
+          cd "$GITHUB_WORKSPACE" && node sealed.mjs pictures /tmp/pictures
