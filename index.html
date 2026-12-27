@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living Blob and Kaleido Chime</title>
+<meta name="description" content="Two apps that move to your music. For Windows, Android, iPhone and iPad.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Living Blob and Kaleido Chime">
+<meta property="og:description" content="Two apps that move to your music. For Windows, Android, iPhone and iPad.">
+<meta property="og:url" content="https://nikhilagarwal213.github.io/apps/">
+<meta property="og:image" content="https://nikhilagarwal213.github.io/apps/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05050d">
+<link rel="icon" href="img/living-blob.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/living-blob.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<style>
+:root { color-scheme: dark; --ink: #f4f4f8; --soft: #b1b2c3; --ground: #05050d; --slab: #101018; --line: rgb(255 255 255 / 0.09); --lift: rgb(255 255 255 / 0.08); --edge: max(20px, 4vw, calc((100vw - 1160px) / 2)); }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.55 Inter, "Segoe UI", -apple-system, Roboto, system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ol, dl, figure { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+p { text-wrap: pretty; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid #a99bff; outline-offset: 3px; }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--edge) 0; }
+.bar span { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.bar img { width: 28px; height: 28px; }
+.bar a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); font-size: 15px; font-weight: 500; text-decoration: none; }
+.bar a:hover { color: var(--ink); }
+.top { padding: clamp(40px, 7vw, 84px) var(--edge) clamp(28px, 4vw, 48px); }
+.top h1 { max-width: 14em; font-size: clamp(34px, 5.2vw, 62px); line-height: 1.06; letter-spacing: -0.035em; }
+.top p { max-width: 36em; margin-top: 16px; color: var(--soft); font-size: clamp(16px, 1.5vw, 19px); }
+
+.apps { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 var(--edge); }
+.app { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 24px; background: var(--slab); overflow: hidden; }
+.look { position: relative; border-bottom: 1px solid var(--line); background: var(--ground); overflow: hidden; }
+.look .wide { width: 100%; }
+.look .tall { position: absolute; left: 5%; bottom: -1px; width: 19%; aspect-ratio: 390 / 640; object-fit: cover; object-position: 50% 100%; border: 3px solid #2b2b37; border-bottom: 0; border-radius: 14px 14px 0 0; }
+.what { display: flex; flex: 1; flex-direction: column; padding: 24px clamp(18px, 2.2vw, 28px) 20px; }
+.what h2 { display: flex; align-items: center; gap: 12px; font-size: clamp(22px, 2.2vw, 27px); }
+.what h2 img { width: 40px; height: 40px; }
+.what > p { margin: 10px 0 20px; color: var(--soft); }
+.take { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.get, .try { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; padding: 8px 20px; border-radius: 14px; font-weight: 600; line-height: 1.25; text-decoration: none; }
+.get { flex: 1 1 236px; justify-content: flex-start; background: #f4f4f8; color: #101017; }
+.get:hover { background: #fff; }
+.get svg { width: 22px; height: 22px; flex: none; }
+.get small { display: block; margin-top: 2px; color: #4e4f5d; font-size: 13px; font-weight: 500; }
+.try { flex: 0 1 auto; background: var(--lift); font-weight: 500; }
+.try:hover { background: rgb(255 255 255 / 0.14); }
+.also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin-top: 10px; color: var(--soft); font-size: 14.5px; }
+.also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-underline-offset: 4px; text-decoration-color: rgb(255 255 255 / 0.35); }
+.also a:hover { text-decoration-color: currentColor; }
+
+.key { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px clamp(28px, 6vw, 88px); padding: clamp(56px, 8vw, 104px) var(--edge) 0; }
+.key h2, .install > h2 { font-size: clamp(25px, 3vw, 36px); }
+.key p + p { margin-top: 12px; }
+.key div { color: var(--soft); font-size: 17px; }
+
+.install { padding: clamp(56px, 8vw, 104px) var(--edge) clamp(56px, 7vw, 88px); }
+.tabs { display: inline-flex; gap: 4px; margin: 22px 0 26px; padding: 4px; border: 1px solid var(--line); border-radius: 15px; background: var(--slab); }
+.tabs button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 11px; background: none; color: var(--soft); font: 500 15px Inter, "Segoe UI", -apple-system, Roboto, system-ui, sans-serif; cursor: pointer; }
+.tabs button:hover { color: var(--ink); }
+.tabs [aria-selected="true"] { background: rgb(255 255 255 / 0.13); color: var(--ink); }
+.lead { max-width: 44em; margin-bottom: 20px; color: var(--soft); font-size: 17px; }
+.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; max-width: 800px; }
+.files a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--slab); text-decoration: none; line-height: 1.35; }
+.files a:hover { background: #181822; }
+.files img { width: 46px; height: 46px; flex: none; }
+.files b { display: block; font-weight: 600; }
+.files span { display: block; color: var(--soft); font-size: 14.5px; }
+.files b { color: var(--ink); font-size: 16px; }
+.files svg { width: 21px; height: 21px; margin-left: auto; flex: none; color: var(--soft); }
+.steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 24px 32px; margin-top: 34px; }
+.steps li { counter-increment: s; color: var(--soft); font-size: 15.5px; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: var(--ink); font-size: 14px; font-weight: 600; }
+.steps b { display: block; margin: 12px 0 3px; color: var(--ink); font-size: 16.5px; font-weight: 600; line-height: 1.35; }
+.steps a, .note a { color: #b9adff; text-underline-offset: 3px; }
+.note { max-width: 52em; margin-top: 28px; color: var(--soft); font-size: 15px; }
+.cable { margin-top: 30px; }
+.cable summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--lift); font-size: 15px; font-weight: 500; cursor: pointer; }
+.cable summary:hover { background: rgb(255 255 255 / 0.14); }
+.cable summary + .lead { margin-top: 22px; }
+.js .panel[hidden] { display: none; }
+.panel + .panel { margin-top: 56px; }
+.js .panel + .panel { margin-top: 0; }
+
+footer { padding: 26px var(--edge) calc(34px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+footer summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+footer dl { display: grid; gap: 10px; margin-top: 6px; font-size: 13px; }
+footer dd { margin: 0; font-family: Consolas, ui-monospace, monospace; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .apps, .key { grid-template-columns: 1fr; }
+  .get, .try { flex: 1 1 100%; }
+  .tabs { display: flex; }
+  .tabs button { flex: 1 1 auto; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4.5 17.5v1.6a1.9 1.9 0 0 0 1.9 1.9h11.2a1.9 1.9 0 0 0 1.9-1.9v-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<header class="bar"><span><img src="img/living-blob.svg" alt="" width="28" height="28"><img src="img/kaleido-chime.svg" alt="" width="28" height="28"></span><a href="#install">How to install</a></header>
+<main>
+<section class="top">
+  <h1>Two apps that move to your music</h1>
+  <p>Living Blob and Kaleido Chime run on Windows, Android, iPhone and iPad. Each one opens with a passkey.</p>
+</section>
+
+<section class="apps" aria-label="The apps">
+  <article class="app">
+    <div class="look"><img class="wide" src="img/blob-windows.jpg" alt="Living Blob on Windows: a pink jelly creature smiling to a song, beside a panel with different looks" width="1920" height="1200"><img class="tall" src="img/blob-phone.jpg" alt="Living Blob on a phone" width="390" height="844"></div>
+    <div class="what">
+      <h2><img src="img/living-blob.svg" alt="" width="40" height="40">Living Blob</h2>
+      <p>A jelly creature with moods. Poke it, throw it, play it a song and watch it dance.</p>
+      <div class="take">
+        <a class="get" data-app="blob" data-page="living-blob/" href="files/Living-Blob-setup.exe" download><svg aria-hidden="true"><use href="#down"/></svg><span><span class="for">Download for Windows</span><small>2.5 MB, Windows 10 and 11</small></span></a>
+        <a class="try" href="living-blob/" aria-label="Try Living Blob for a minute">Try it for a minute</a>
+      </div>
+      <nav class="also" aria-label="Living Blob for other devices"><span>Also for</span><a data-sys="windows" href="files/Living-Blob-setup.exe" download>Windows</a><a data-sys="android" href="files/Living-Blob.apk" download>Android</a><a data-sys="iphone" href="#install">iPhone and iPad</a></nav>
+    </div>
+  </article>
+  <article class="app">
+    <div class="look"><img class="wide" src="img/kaleido-windows.jpg" alt="Kaleido Chime on Windows: a violet pattern of mirrored lines drawn by a song, beside a panel with different looks" width="1920" height="1200"><img class="tall" src="img/kaleido-phone.jpg" alt="Kaleido Chime on a phone" width="390" height="844"></div>
+    <div class="what">
+      <h2><img src="img/kaleido-chime.svg" alt="" width="40" height="40">Kaleido Chime</h2>
+      <p>Draw, and mirrors turn it into a kaleidoscope that moves to your music.</p>
+      <div class="take">
+        <a class="get" data-app="kaleido" data-page="kaleido-chime/" href="files/Kaleido-Chime-setup.exe" download><svg aria-hidden="true"><use href="#down"/></svg><span><span class="for">Download for Windows</span><small>2.3 MB, Windows 10 and 11</small></span></a>
+        <a class="try" href="kaleido-chime/" aria-label="Try Kaleido Chime for a minute">Try it for a minute</a>
+      </div>
+      <nav class="also" aria-label="Kaleido Chime for other devices"><span>Also for</span><a data-sys="windows" href="files/Kaleido-Chime-setup.exe" download>Windows</a><a data-sys="android" href="files/Kaleido-Chime.apk" download>Android</a><a data-sys="iphone" href="#install">iPhone and iPad</a></nav>
+    </div>
+  </article>
+</section>
+
+<section class="key">
+  <h2>One passkey, one person at a time</h2>
+  <div>
+    <p>You get a passkey from the person who sent you this page. Each app has its own.</p>
+    <p>While the app is open on one device, the same passkey is refused on every other. Close the app and it is free again. The apps check this online, so they need internet.</p>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <h2>How to install</h2>
+  <div class="tabs" role="tablist" aria-label="Your device">
+    <button type="button" role="tab" id="t-windows" aria-controls="p-windows" aria-selected="true">Windows</button>
+    <button type="button" role="tab" id="t-android" aria-controls="p-android" aria-selected="false">Android</button>
+    <button type="button" role="tab" id="t-iphone" aria-controls="p-iphone" aria-selected="false">iPhone and iPad</button>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-windows" aria-labelledby="t-windows">
+    <div class="files">
+      <a href="files/Living-Blob-setup.exe" download><img src="img/living-blob.svg" alt="" width="46" height="46"><span><b>Living Blob</b>for Windows, 2.5 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Kaleido-Chime-setup.exe" download><img src="img/kaleido-chime.svg" alt="" width="46" height="46"><span><b>Kaleido Chime</b>for Windows, 2.3 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Download the app</b>If your browser warns about the file, choose Keep.</li>
+      <li><b>Open the file</b>If Windows shows a blue warning, click More info, then Run anyway.</li>
+      <li><b>Click through the installer</b>The app opens at the end and stays in your Start menu.</li>
+      <li><b>Enter your passkey</b>The app fills the whole screen. Press Esc to leave full screen.</li>
+    </ol>
+    <p class="note">For Windows 10 and 11. Windows warns because these apps do not have a paid certificate.</p>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-android" aria-labelledby="t-android">
+    <div class="files">
+      <a href="files/Living-Blob.apk" download><img src="img/living-blob.svg" alt="" width="46" height="46"><span><b>Living Blob</b>for Android, 19 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Kaleido-Chime.apk" download><img src="img/kaleido-chime.svg" alt="" width="46" height="46"><span><b>Kaleido Chime</b>for Android, 19 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Open this page on your phone</b>Download the app there. If the browser warns about the file, download it anyway.</li>
+      <li><b>Open the file</b>It is in your notifications and in your Downloads folder.</li>
+      <li><b>Allow it once</b>Android asks whether your browser may install apps. Switch that on and go back.</li>
+      <li><b>Tap Install, then Open</b>If Play Protect offers to scan the app, let it. Then enter your passkey.</li>
+    </ol>
+    <p class="note">For Android 7 and newer. In Brazil, Indonesia, Singapore and Thailand, Android wants extra steps for apps whose maker is not verified by Google. <a href="https://android-developers.googleblog.com/2026/03/android-developer-verification.html">Google explains them here</a>. This version has run on simulated phones so far.</p>
+  </div>
+
+  <div class="panel" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone">
+    <p class="lead">Both apps install from Safari. It is free and takes no computer.</p>
+    <div class="files">
+      <a href="living-blob/#get"><img src="img/living-blob.svg" alt="" width="46" height="46"><span><b>Living Blob</b>Open its page</span><svg aria-hidden="true"><use href="#go"/></svg></a>
+      <a href="kaleido-chime/#get"><img src="img/kaleido-chime.svg" alt="" width="46" height="46"><span><b>Kaleido Chime</b>Open its page</span><svg aria-hidden="true"><use href="#go"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Open the app's page</b>Tap one of the two above, on your iPhone or iPad.</li>
+      <li><b>Tap Share</b>On newer iPhones, tap the three dots beside the address first.</li>
+      <li><b>Tap Add to Home Screen</b>Scroll down to find it. Then tap Add.</li>
+      <li><b>Open it from your Home Screen</b>Enter your passkey there. That is the full app.</li>
+    </ol>
+    <p class="note">In the browser you can play for a minute. The full apps open only from your Home Screen.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Version 1.2.0, made with Tauri.</p>
+  <details><summary>Check that a file arrived unchanged (SHA-256)</summary><dl><div><dt>Living-Blob-setup.exe</dt><dd>472872e008ea70eb76d480a3a404dae990adb2f7c4f682e7298b51cb8683e0cb</dd></div><div><dt>Living-Blob.apk</dt><dd>d1cbaef96b6453933906e295ec6df5cf99d3607d45905d2b71d15caefdf13afc</dd></div><div><dt>Kaleido-Chime-setup.exe</dt><dd>38fdf07ab9747ac192e8b9da09f79739dfed3895e2d7d0bea3d0e159d5e60948</dd></div><div><dt>Kaleido-Chime.apk</dt><dd>92d019763cc1c2c808ecf32238e5fe0184459577309a7c3fa61675efd62d82e1</dd></div></dl></details>
+</footer>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* which device is this? */
+const ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const sys = apple ? "iphone" : /Android/.test(ua) ? "android" : "windows";
+const FILES = {"blob": {"windows": {"url": "files/Living-Blob-setup.exe", "size": "2.5 MB"}, "android": {"url": "files/Living-Blob.apk", "size": "19 MB"}, "iphone": {}}, "kaleido": {"windows": {"url": "files/Kaleido-Chime-setup.exe", "size": "2.3 MB"}, "android": {"url": "files/Kaleido-Chime.apk", "size": "19 MB"}, "iphone": {}}};
+const pick = s => { for (const b of $$(".tabs button")) { const on = b.id === "t-" + s; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#p-" + b.id.slice(2)).hidden = !on; } };
+for (const a of $$(".get")) {
+  const f = FILES[a.dataset.app][sys], small = $("small", a);
+  if (sys === "iphone") { a.href = a.dataset.page + "#get"; a.removeAttribute("download"); $(".for", a).textContent = "Install on your " + (/iPhone|iPod/.test(ua) ? "iPhone" : "iPad"); small.textContent = "Free, no computer needed"; }
+  else if (sys === "android") { a.href = f.url; $(".for", a).textContent = "Download for Android"; small.textContent = f.size + ", Android 7 and newer"; }
+}
+for (const a of $$(".also a")) { if (a.dataset.sys === sys) a.hidden = true, a.style.display = "none"; if (a.dataset.sys === "iphone") a.addEventListener("click", () => pick("iphone")); }
+const tabs = $$(".tabs button");
+tabs.forEach((b, i) => { b.addEventListener("click", () => pick(b.id.slice(2))); b.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n.id.slice(2)); n.focus(); }); });
+pick(sys);
+if (sys === "iphone") $("#cable")?.remove(); // these files are of no use on the iPhone itself
+}
+</script>
+</body>
+</html>

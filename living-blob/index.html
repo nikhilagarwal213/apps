@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Living Blob</title>
+<meta name="description" content="A jelly creature with moods. Poke it, throw it, play it a song and watch it dance.">
+<meta name="theme-color" content="#05050d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Living Blob">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Living Blob">
+<meta property="og:description" content="A jelly creature with moods. Poke it, throw it, play it a song and watch it dance.">
+<meta property="og:url" content="https://nikhilagarwal213.github.io/apps/living-blob/">
+<meta property="og:image" content="https://nikhilagarwal213.github.io/apps/img/blob-windows.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+// Installed (opened from the Home Screen or an app list) this is the full app. In a browser tab it is a try-out for one minute.
+window.TRYING = !(navigator.standalone || ["standalone", "minimal-ui", "window-controls-overlay"].some(function (m) { return matchMedia("(display-mode: " + m + ")").matches; }));
+if (window.TRYING) document.documentElement.classList.add("trying");
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" media="print" onload="this.media='all'">
+<style>
+/* The way in. The app itself is encrypted, and only a passkey turns it back into a page. */
+:root { --sans: Inter, "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, system-ui, sans-serif; color-scheme: dark; }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #05050d; }
+body { color: #f4f4f8; font: 400 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+main { position: fixed; left: 0; top: 0; width: 100%; height: var(--seen, 100%); display: grid; place-items: center; padding: 16px; transition: opacity 0.28s, transform 0.28s; }
+body.open main { opacity: 0; transform: scale(0.985); }
+form { width: min(368px, 100%); padding: 30px 26px 22px; border-radius: 22px; background: rgba(16, 16, 24, 0.82); border: 1px solid rgba(255, 255, 255, 0.09); -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); text-align: center; }
+form svg { display: block; width: 60px; height: 60px; margin: 0 auto 18px; }
+label { display: block; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; }
+form p { margin: 4px 0 0; color: #a9aabb; }
+input { display: block; width: 100%; height: 48px; margin: 20px 0 10px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; background: rgba(0, 0, 0, 0.32); color: inherit; font: 500 16px ui-monospace, Consolas, "SF Mono", Menlo, monospace; letter-spacing: 0.02em; text-align: center; text-transform: uppercase; }
+input::placeholder { color: #5f6074; }
+input:focus { outline: 2px solid #ff7ad9; outline-offset: -1px; border-color: transparent; }
+form button { display: block; width: 100%; height: 46px; border: 0; border-radius: 12px; background: #f4f4f8; color: #101017; font: 600 14.5px var(--sans); cursor: pointer; transition: background 0.12s, opacity 0.12s; }
+form button:hover { background: #fff; }
+form button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible { outline: 2px solid #ff7ad9; outline-offset: 2px; }
+#m { min-height: 2.9em; margin-top: 12px; font-size: 13px; color: #ff9d9d; text-wrap: balance; }
+#m.calm { color: #a9aabb; }
+form.no { animation: no 0.36s; }
+@keyframes no { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+nav { position: fixed; top: 12px; right: 12px; display: flex; gap: 4px; }
+nav button { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: #8d8ea2; cursor: pointer; }
+nav button:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-height: 420px) { form { padding: 14px 22px 8px; } form svg { display: none; } input { margin-top: 12px; height: 42px; } form button { height: 40px; } #m { margin-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { main, form.no { transition: none; animation: none; } }
+</style>
+<style>
+.trying { --try-ring: #ff7ad9; }
+/* The try-out in a browser tab: the seconds left, a button, and a card that says how to install. */
+.trying main, .trying nav { display: none; }
+.trying body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+.trying canvas { touch-action: none; }
+#say { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100% - 40px); margin: 0; transform: translateX(-50%); color: #b4b5c6; font-size: 14px; text-align: center; text-wrap: balance; pointer-events: none; }
+.try-pill { position: fixed; z-index: 20; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 17px 0 8px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(20, 20, 29, 0.88); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: #f4f4f8; font: 600 14.5px/1 var(--sans); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.try-pill:hover { background: #262633; }
+.try-clock { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--try-ring) calc(var(--try-left, 1) * 1turn), rgba(255, 255, 255, 0.16) 0); }
+.try-clock::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #171720; }
+.try-clock b { position: relative; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.try-pill:focus-visible, .try-card a:focus-visible, .try-card button:focus-visible { outline: 2px solid var(--try-ring); outline-offset: 2px; }
+.try-sheet { position: fixed; inset: 0; z-index: 21; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: 14px 12px calc(14px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; background: rgba(5, 5, 13, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: try-in 0.25s; }
+.try-sheet[hidden] { display: none; }
+.try-card { position: relative; flex: none; margin-top: auto; box-sizing: border-box; width: min(430px, 100%); padding: 24px 22px 20px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 22px; background: #15151e; color: #f4f4f8; font: 400 15px/1.45 var(--sans); text-align: left; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); animation: try-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.try-card h2 { margin: 0 44px 6px 0; font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.try-card p { margin: 0; color: #b4b5c6; text-wrap: pretty; }
+.try-card ol { display: grid; margin: 18px 0 0; padding: 0; list-style: none; counter-reset: try; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.try-card li { counter-increment: try; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px 8px 12px; line-height: 1.3; font-weight: 500; }
+.try-card li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.try-card li::before { content: counter(try); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); font-size: 12.5px; font-weight: 600; }
+.try-card li svg { width: 24px; height: 24px; color: #6cb1ff; }
+.try-go, .try-back, .try-copy { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 16px; padding: 0 16px; border: 0; border-radius: 13px; background: #f4f4f8; color: #101017; font: 600 15px/1.2 var(--sans); text-align: center; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+.try-back { margin-top: 10px; background: rgba(255, 255, 255, 0.09); color: inherit; }
+.try-copy { width: auto; min-height: 36px; margin: 0; padding: 0 14px; border-radius: 10px; font-size: 13.5px; }
+.try-more { display: table; margin: 10px auto 0; padding: 8px; color: #b4b5c6; font-size: 14px; text-underline-offset: 3px; }
+.try-x { position: absolute; right: 12px; top: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: #a9aabb; font: 400 23px/1 var(--sans); cursor: pointer; }
+.try-x:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.try-over .try-x, .try-over .try-back { display: none; }
+@keyframes try-in { from { opacity: 0; } }
+@keyframes try-up { from { opacity: 0; transform: translateY(30px); } }
+@media (min-width: 700px) { .try-card { margin-bottom: auto; } }
+@media (max-height: 480px) and (min-width: 561px) { .try-card { width: min(620px, 100%); padding: 16px 18px; } .try-card ol { grid-template-columns: 1fr 1fr; margin-top: 10px; } .try-card li:nth-child(2) { border-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .try-sheet, .try-card { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+  <form id="f" autocomplete="off">
+    <svg aria-hidden="true" viewBox="0 0 1024 1024"><defs><linearGradient id="icon-b" x2=".6" y2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient><radialGradient id="icon-g" cx=".36" cy=".24" r=".95"><stop offset="0" stop-color="#ffb3ec"/><stop offset=".42" stop-color="#ff56c8"/><stop offset=".78" stop-color="#a04dff"/><stop offset="1" stop-color="#4d6bff"/></radialGradient></defs><rect x="24" y="24" width="976" height="976" rx="224" fill="url(#icon-b)"/><path d="M520 132C700 110 872 250 878 452C884 560 930 660 846 776C756 890 634 846 520 866C390 890 226 868 164 712C112 576 146 470 190 366C246 226 372 148 520 132Z" fill="url(#icon-g)"/><path d="M262 372C300 268 392 212 486 204C520 202 520 238 490 246C410 262 346 312 314 398C300 432 252 412 262 372Z" fill="#fff" opacity=".85"/><ellipse cx="392" cy="470" rx="88" ry="104" fill="#fff"/><ellipse cx="660" cy="470" rx="88" ry="104" fill="#fff"/><ellipse cx="410" cy="482" rx="52" ry="66" fill="#22093a"/><ellipse cx="644" cy="482" rx="52" ry="66" fill="#22093a"/><circle cx="430" cy="452" r="20" fill="#fff"/><circle cx="664" cy="452" r="20" fill="#fff"/><path d="M386 632Q526 672 668 632C664 748 606 798 526 798C448 798 390 748 386 632Z" fill="#22093a"/><path d="M442 756Q526 694 612 756Q576 798 526 798Q476 798 442 756Z" fill="#ff5a78"/></svg>
+    <label for="k">Enter your passkey</label>
+    <p>Each passkey works for one person at a time.</p>
+    <input id="k" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" maxlength="40" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go" autofocus aria-describedby="m">
+    <button id="b">Unlock</button>
+    <p id="m" role="alert"></p>
+  </form>
+</main>
+<nav id="n" hidden>
+  <button type="button" id="nf" aria-label="Full screen on or off" title="Full screen (F11)"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+  <button type="button" id="nx" aria-label="Close the app" title="Close the app"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</nav>
+<script>
+/* One person at a time for each passkey.
+   While the app is open it keeps a place at a relay service, under a name that only this passkey produces. The passkey itself is never sent, only a one-way fingerprint of it.
+   A second device finds the place taken and is turned away. The place is free again the moment the app closes, or about a minute after its connection broke, and then the app here waits too. */
+var PLACE = !window.TRYING && (function () {
+  "use strict";
+  var APP = "living-blob", conf = { servers: ["wss://0.peerjs.com/peerjs?key=peerjs"], open: false };
+  var LIMIT = 55000, FRESH = 25000, links = [], token, last = "", held = false, seen = 0, grace = 0, why = "", retry = 0;
+  function rnd() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function sha(s) { /* SHA-256. Browsers only offer their own on some addresses. */
+    var K = [], H = [], n = 2, c = 0, i, j, f = function (x) { return (x - Math.floor(x)) * 4294967296 | 0; }, r = function (x, k) { return x >>> k | x << 32 - k; };
+    while (c < 64) { for (j = 2; j * j <= n && n % j; j++); if (j * j > n) { if (c < 8) H[c] = f(Math.sqrt(n)); K[c++] = f(Math.cbrt(n)); } n++; }
+    var b = unescape(encodeURIComponent(s)) + "\x80", bits = (b.length - 1) * 8, w = [];
+    while (b.length % 64 !== 56) b += "\0";
+    for (i = 0; i < b.length; i++) w[i >> 2] |= b.charCodeAt(i) << 24 - i % 4 * 8;
+    w.push(0, bits);
+    for (i = 0; i < w.length; i += 16) {
+      var m = w.slice(i, i + 16), h = H.slice();
+      for (j = 0; j < 64; j++) {
+        if (j > 15) m[j] = (r(m[j - 2], 17) ^ r(m[j - 2], 19) ^ m[j - 2] >>> 10) + m[j - 7] + (r(m[j - 15], 7) ^ r(m[j - 15], 18) ^ m[j - 15] >>> 3) + m[j - 16] | 0;
+        var e = h[4], a = h[0], t1 = h[7] + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + (e & h[5] ^ ~e & h[6]) + K[j] + m[j] | 0, t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & h[1] ^ a & h[2] ^ h[1] & h[2]) | 0;
+        h = [t1 + t2 | 0, a, h[1], h[2], h[3] + t1 | 0, e, h[5], h[6]];
+      }
+      for (j = 0; j < 8; j++) H[j] = H[j] + h[j] | 0;
+    }
+    return H.map(function (x) { return ("0000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+  }
+  try { token = localStorage.getItem("place-device"); if (!token) localStorage.setItem("place-device", token = rnd()); } catch (e) {} /* tells this device from others, so it gets its own place back */
+  token = token || rnd();
+  /* The servers can be changed on the website later, without new installers. */
+  var list = fetch("https://nikhilagarwal213.github.io/apps/place.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (c) {
+    if (Array.isArray(c.servers) && c.servers.length) conf.servers = c.servers; conf.open = c.open === true;
+  }).catch(function () {});
+
+  /* a place at a PeerServer: it gives out every name only once. Coming back with the same token confirms the place. */
+  function keep(url) {
+    var l = { st: "wait", ws: null, busy: false, at: 0 }, id = sha("place|" + APP + "|" + url + "|" + last).slice(0, 40);
+    l.go = function () {
+      if (l.busy) return; l.busy = true; l.at = Date.now();
+      var ws, over = false, t = setTimeout(function () { end("down"); try { ws.close(); } catch (e) {} }, 8000);
+      function end(st) { if (over) return; over = true; clearTimeout(t); l.busy = false; l.st = st; if (st === "free") seen = Date.now(); if (held && !l.dead) { if (st === "taken") lost("taken"); else if (st === "free" && why === "net") thaw(); } }
+      try { ws = new WebSocket(url + "&id=" + id + "&token=" + token + "&version=1.5.4"); } catch (e) { end("down"); return; }
+      ws.onmessage = function (e) {
+        var type = ""; try { type = JSON.parse(e.data).type; } catch (x) {}
+        if (l.dead) ws.close();
+        else if (type === "OPEN") { l.ws = ws; end("free"); }
+        else if (type === "ID-TAKEN") end("taken");
+        else if (type === "ID-TAKEOVER") { if (l.ws === ws && !l.busy) lost("moved"); }
+      };
+      ws.onclose = function () { end("down"); if (l.ws === ws) { l.ws = null; setTimeout(function () { if (held && !l.dead) l.go(); }, 400); } };
+    };
+    l.beat = function (now, all) { if (l.ws && l.ws.readyState === 1) l.ws.send('{"type":"HEARTBEAT"}'); if (all || !l.ws || now - l.at > FRESH) l.go(); };
+    l.end = function () { l.dead = true; if (l.ws) l.ws.close(); };
+    return l;
+  }
+  function drop() { links.forEach(function (l) { l.end(); }); links = []; }
+  function claim(passkey) {
+    if (passkey) last = passkey.replace(/[^a-z0-9]/gi, "").toUpperCase();
+    drop(); held = false; links = conf.servers.map(keep); links.forEach(function (l) { l.go(); });
+    var t0 = Date.now(), since = 0, mine = links;
+    return new Promise(function (done) {
+      var t = setInterval(function () {
+        var now = Date.now(), has = function (st) { return links.some(function (l) { return l.st === st; }); }, end = "";
+        if (mine !== links) { clearInterval(t); done("net"); return; }
+        if (has("free") && !since) since = now;
+        if (has("taken")) end = "taken"; else if (!has("wait") || now - t0 > 9000 || since && now - since > 1500) end = has("free") || conf.open ? "ok" : "net";
+        if (!end) return;
+        clearInterval(t); if (end === "ok") { held = true; seen = now; } else drop(); done(end);
+      }, 40);
+    });
+  }
+
+  /* ---------- while the app is open ---------- */
+  function lost(reason) { held = false; drop(); freeze(reason); retry = Date.now() + 10000; }
+  function again() { retry = Date.now() + 15000; return claim().then(function (r) { if (r === "ok") thaw(); else { freeze(r === "net" ? "net" : "taken"); retry = Date.now() + 10000; } }); }
+  function tick(all) {
+    var now = Date.now();
+    if (held) { links.forEach(function (l) { l.beat(now, all === true); }); if (now - seen > LIMIT && now > grace && !conf.open) freeze("net"); }
+    else if (why && why !== "moved" && now > retry) again();
+  }
+  function back() { if (document.hidden || !last || !(held || why)) return; grace = Date.now() + 8000; tick(true); }
+  (function () { /* a worker keeps the time, because browsers slow the timers of a hidden window down */
+    var f = function () { tick(); };
+    try { var w = new Worker(URL.createObjectURL(new Blob(["setInterval(function () { postMessage(0); }, 5000);"], { type: "text/javascript" }))); w.onmessage = f; w.onerror = function () { setInterval(f, 5000); }; } catch (e) { setInterval(f, 5000); }
+  })();
+
+  /* ---------- the app stands still while it has no place ---------- */
+  var frozen = false, queue = [], sounds = [], quiet = [], cover = null, raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = function (f) { if (!frozen) return raf(f); queue.push(f); return 0; };
+  ["AudioContext", "webkitAudioContext"].forEach(function (n) {
+    var C = window[n]; if (!C) return;
+    var resume = C.prototype.resume; if (!resume.held) { C.prototype.resume = function () { return frozen ? Promise.resolve() : resume.call(this); }; C.prototype.resume.held = true; }
+    window[n] = new Proxy(C, { construct: function (T, a) { var c = Reflect.construct(T, a); sounds.push(c); return c; } });
+  });
+  var SAY = {
+    net: ["Connection lost", "The app carries on by itself as soon as this device is online again.", ""],
+    taken: ["Your passkey is in use on another device", "Close the app there, and this one carries on by itself.", "Try again"],
+    moved: ["Open in another window", "The app was opened in another window on this device.", "Use it here"]
+  };
+  function freeze(reason) {
+    if (why === reason && cover && cover.isConnected) return; why = reason;
+    if (!frozen) { frozen = true; quiet = sounds.filter(function (c) { return c.state === "running"; }); quiet.forEach(function (c) { c.suspend(); }); }
+    if (cover) cover.remove();
+    var t = SAY[reason], box = document.createElement("div"), h = document.createElement("h2"), p = document.createElement("p"), row = document.createElement("div"), add = function (text, main, f) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = main ? "main" : ""; b.addEventListener("click", function () { f(b); }); row.appendChild(b); };
+    cover = document.createElement("div"); cover.id = "place-cover"; cover.setAttribute("role", "alertdialog"); cover.setAttribute("aria-label", t[0]);
+    var css = document.createElement("style"); css.textContent = "#place-cover{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(5,5,13,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#f4f4f8;font:400 14px/1.5 Inter,'Segoe UI',-apple-system,Roboto,system-ui,sans-serif;text-align:center;cursor:default}#place-cover>div{max-width:340px}#place-cover h2{margin:0 0 6px;font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.01em}#place-cover p{margin:0;color:#abacbd}#place-cover div div{display:flex;justify-content:center;gap:8px;margin-top:20px}#place-cover button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;font:550 13px Inter,'Segoe UI',-apple-system,Roboto,system-ui,sans-serif;cursor:pointer}#place-cover button.main{background:#f4f4f8;color:#101017}#place-cover button:disabled{opacity:.5}";
+    h.textContent = t[0]; p.textContent = t[1];
+    if (t[2]) add(t[2], true, function (b) { b.disabled = true; again(); });
+    add("Log out", false, function () { location.reload(); });
+    box.appendChild(h); box.appendChild(p); box.appendChild(row); cover.appendChild(css); cover.appendChild(box); document.documentElement.appendChild(cover);
+  }
+  function thaw() {
+    why = ""; if (cover) { cover.remove(); cover = null; } if (!frozen) return; frozen = false;
+    var q = queue; queue = []; q.forEach(function (f) { raf(f); }); quiet.forEach(function (c) { c.resume(); }); quiet = [];
+  }
+  function guard() { /* the app's page replaces this one and takes every listener with it, so this runs right after */
+    var stop = function (e) { if (frozen && !(cover && cover.contains(e.target))) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } };
+    ["pointerdown", "pointermove", "pointerup", "mousedown", "touchstart", "touchend", "click", "keydown", "keyup", "wheel", "dragover", "drop"].forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: false }); });
+    document.addEventListener("visibilitychange", back); window.addEventListener("online", back); window.addEventListener("pageshow", function (e) { if (e.persisted) back(); }); window.addEventListener("pagehide", drop);
+  }
+  window.addEventListener("pagehide", drop);
+  return { claim: function (k) { return Promise.race([list, new Promise(function (r) { setTimeout(r, 1500); })]).then(function () { return claim(k); }); }, guard: guard, drop: drop };
+})();
+</script>
+<script>
+// The same lock as in the installed apps. locked.bin is the whole app, encrypted with AES-256, and only a passkey turns it back into something readable.
+function fetchLocked() { return fetch("locked.bin").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { b = new Uint8Array(b); if (b[0] !== 75 || b[1] !== 67 || b[2] !== 76 || b[3] !== 49) throw 0; return b; }); }
+var locked = window.TRYING ? null : fetchLocked(); if (locked) locked.catch(function () {});
+async function unlock(typed) {
+  var b, i, key = null, S = crypto.subtle, text = new TextEncoder();
+  try { b = await locked; } catch (e) { locked = fetchLocked(); try { b = await locked; } catch (e2) { throw "net"; } }
+  var end = 21 + b[20] * 60, clean = text.encode(typed.replace(/[^a-z0-9]/gi, "").toUpperCase()), mix = new Uint8Array(16 + clean.length); mix.set(b.subarray(4, 20)); mix.set(clean, 16);
+  async function open(raw, part, note) { return S.decrypt({ name: "AES-GCM", iv: part.subarray(0, 12), additionalData: text.encode(note) }, await S.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), part.subarray(12)); }
+  var mine = await S.digest("SHA-256", mix);
+  for (i = 21; i < end && !key; i += 60) try { key = await open(mine, b.subarray(i, i + 60), "key"); } catch (e) {}
+  if (!key) throw "invalid";
+  return new TextDecoder().decode(await open(key, b.subarray(end), "page"));
+}
+if (!window.TRYING) (function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, key = $("k"), btn = $("b"), msg = $("m"), form = $("f"), page = document.documentElement;
+  var shell = window.__TAURI__ ? window.__TAURI__.core.invoke : null, phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var windowed = false; try { windowed = localStorage.getItem("open-in-window") === "yes"; } catch (e) {}
+
+  /* ---------- full screen, right from the start ---------- */
+  function full(on) { return shell("set_fullscreen", { on: on }).catch(function () {}); }
+  if (shell && !phone) {
+    if (windowed) full(false);
+    $("n").hidden = false; $("nf").addEventListener("click", function () { full(null); }); $("nx").addEventListener("click", function () { shell("quit"); });
+    document.addEventListener("keydown", function (e) { if (e.key === "F11") { e.preventDefault(); full(null); } else if (e.key === "Escape") full(false); });
+  }
+
+  /* ---------- the passkey ---------- */
+  function say(text, calm) { msg.textContent = text; msg.className = calm ? "calm" : ""; }
+  key.addEventListener("input", function (e) {
+    var raw = key.value.replace(/[^a-z0-9]/gi, "");
+    if (!e.isComposing && key.selectionStart === key.value.length) key.value = (raw.match(/.{1,5}/g) || []).join("-");
+    if (!btn.disabled) say("");
+  });
+  btn.addEventListener("mousedown", function (e) { e.preventDefault(); }); /* the box keeps the focus, so a phone's keyboard stays put when the button is tapped */
+  form.addEventListener("submit", function (e) {
+    e.preventDefault(); if (btn.disabled) return;
+    if (!key.value.trim()) { say("Enter a passkey first."); return; }
+    var typed = key.value; btn.disabled = true; btn.textContent = "Checking"; say("");
+    var slow = setTimeout(function () { say("Making sure nobody else is using it", true); }, 900);
+    function stop(text) { clearTimeout(slow); btn.disabled = false; btn.textContent = "Unlock"; say(text); form.classList.remove("no"); void form.offsetWidth; form.classList.add("no"); key.select(); }
+    (shell ? shell("unlock", { passkey: typed }) : window.unlock(typed)).then(function (html) {
+      return PLACE.claim(typed).then(function (r) {
+        if (r === "taken") return stop("This passkey is in use on another device. Close the app there first, then try again.");
+        if (r !== "ok") return stop("No connection. The app needs the internet to check that nobody else is using your passkey.");
+        clearTimeout(slow); say(""); key.blur(); document.body.classList.add("open"); setTimeout(function () { enter(html); }, 300);
+      });
+    }, function (r) { stop(r === "net" ? "No connection. Check your internet and try again." : "That passkey is not valid. Check it and try again."); });
+  });
+  function enter(html) {
+    gone = true; if (window.visualViewport) visualViewport.removeEventListener("resize", fit); /* the window outlives this page */
+    document.open(); PLACE.guard(); document.write(html); document.close();
+    if (shell || !document.fullscreenEnabled || windowed) return;
+    var fill = function () { return document.documentElement.requestFullscreen(); };
+    fill().catch(function () { document.addEventListener("pointerup", function () { fill().catch(function () {}); }, { once: true }); });
+  }
+  function fit() { page.style.setProperty("--seen", Math.round(visualViewport.height + visualViewport.offsetTop) + "px"); } /* stay above an on-screen keyboard */
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+
+  /* ---------- quiet lines behind it ---------- */
+  var c = $("c"), g = c.getContext("2d"), W = 0, H = 0, dpr = 1, gone = false, FOLD = 3, HUES = [318, 190], calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); if (calm) draw(9e3); }
+  function draw(now) {
+    if (gone) return; if (!calm) requestAnimationFrame(draw);
+    var t = now / 1000, R = Math.max(W, H) * 0.62, k, i, a, r;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); g.lineWidth = 1.1; g.lineJoin = "round";
+    for (k = 0; k < 15; k++) {
+      g.beginPath();
+      for (i = 0; i <= 240; i++) {
+        a = i / 240 * Math.PI * 2 + (k % 2 ? 1 : -1) * t * 0.012;
+        r = R * (0.2 + k * 0.06) * (1 + 0.13 * Math.sin(FOLD * a + t * 0.22 + k * 0.45) + 0.05 * Math.sin(2 * FOLD * a - t * 0.31 + k * 0.8));
+        g[i ? "lineTo" : "moveTo"](r * Math.cos(a), r * Math.sin(a));
+      }
+      g.strokeStyle = "hsla(" + (HUES[0] + (HUES[1] - HUES[0]) * k / 14) + ",85%,70%," + (0.05 + 0.13 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.5 - k * 0.55), 2)) + ")"; g.stroke();
+    }
+  }
+  window.addEventListener("resize", size); size(); if (!calm) requestAnimationFrame(draw);
+})();
+</script>
+<script>
+// The try-out of Living Blob: a small jelly of its own that can be poked and thrown. The app itself is not in here.
+if (window.TRYING) (function () {
+  document.querySelector("main").remove(); document.querySelector("nav").remove(); // there is nothing to unlock in a browser tab
+  var TAU = Math.PI * 2, MANY = 30, sheet = document.getElementById("c"), g = sheet.getContext("2d"), note = document.createElement("p"), coarse = matchMedia("(pointer: coarse)").matches;
+  var wide = 0, high = 0, sharp = 1, big = 90, rim = new Array(MANY).fill(0), pull = new Array(MANY).fill(0), at = { x: 0, y: 0, vx: 0, vy: 0 }, hand = null, seen = null, clock = 0, before = performance.now(), blink = 2, joy = 0, eye = { x: 0, y: 0 };
+  sheet.removeAttribute("aria-hidden"); sheet.setAttribute("role", "img"); sheet.setAttribute("aria-label", "A jelly creature you can poke and throw"); sheet.style.cursor = "grab";
+  note.id = "say"; note.textContent = coarse ? "Poke it, or throw it with your finger" : "Poke it, or throw it with your mouse"; document.body.appendChild(note);
+
+  function fit() { sharp = Math.min(2, devicePixelRatio || 1); wide = innerWidth; high = innerHeight; sheet.width = Math.round(wide * sharp); sheet.height = Math.round(high * sharp); big = Math.min(wide, high) * 0.2; if (!clock) { at.x = wide / 2; at.y = high / 2; } }
+  function dent(x, y, how) { var from = Math.atan2(y - at.y, x - at.x); for (var i = 0; i < MANY; i++) { var d = Math.atan2(Math.sin(i / MANY * TAU - from), Math.cos(i / MANY * TAU - from)); pull[i] -= how * Math.exp(-d * d * 3.4); } }
+  sheet.addEventListener("pointerdown", function (e) {
+    var near = Math.hypot(e.clientX - at.x, e.clientY - at.y) < big * 1.35; seen = { x: e.clientX, y: e.clientY }; note.hidden = true;
+    if (!near) return; hand = { x: e.clientX, y: e.clientY, dx: e.clientX - at.x, dy: e.clientY - at.y }; dent(e.clientX, e.clientY, 5.5); joy = 1; sheet.style.cursor = "grabbing"; try { sheet.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  sheet.addEventListener("pointermove", function (e) { seen = { x: e.clientX, y: e.clientY }; if (hand) { hand.x = e.clientX; hand.y = e.clientY; } });
+  ["pointerup", "pointercancel"].forEach(function (what) { sheet.addEventListener(what, function () { hand = null; sheet.style.cursor = "grab"; if (coarse) seen = null; }); });
+
+  function live(dt) {
+    var i, goal = hand ? { x: hand.x - hand.dx, y: hand.y - hand.dy } : { x: wide / 2 + Math.sin(clock * 0.42) * wide * 0.1, y: high / 2 + Math.sin(clock * 0.61) * high * 0.07 }, stiff = hand ? 60 : 9, slow = hand ? 13 : 3;
+    at.vx += ((goal.x - at.x) * stiff - at.vx * slow) * dt; at.vy += ((goal.y - at.y) * stiff - at.vy * slow) * dt; at.x += at.vx * dt; at.y += at.vy * dt;
+    [["x", "vx", wide], ["y", "vy", high]].forEach(function (k) { var edge = at[k[0]] < big ? big : at[k[0]] > k[2] - big ? k[2] - big : 0; if (!edge) return; var hit = Math.abs(at[k[1]]) / 300; dent(at.x + (k[0] === "x" ? edge === big ? -9 : 9 : 0), at.y + (k[0] === "y" ? edge === big ? -9 : 9 : 0), Math.min(6, hit)); at[k[0]] = edge; at[k[1]] *= -0.5; });
+    for (i = 0; i < MANY; i++) pull[i] += (-150 * rim[i] - 4.2 * pull[i] + 900 * (rim[(i + 1) % MANY] + rim[(i + MANY - 1) % MANY] - 2 * rim[i])) * dt;
+    for (i = 0; i < MANY; i++) rim[i] = Math.max(-0.5, Math.min(0.6, rim[i] + pull[i] * dt));
+    joy *= Math.exp(-dt * 0.5); blink -= dt; if (blink < -0.16) blink = 1.5 + Math.random() * 4;
+    var to = seen ? { x: seen.x - at.x, y: seen.y - at.y } : { x: Math.sin(clock * 0.5) * 60, y: Math.sin(clock * 0.37) * 40 }, far = Math.max(90, Math.hypot(to.x, to.y)); eye.x += (to.x / far - eye.x) * Math.min(1, dt * 7); eye.y += (to.y / far - eye.y) * Math.min(1, dt * 7);
+  }
+  function show() {
+    var i, p = [], tint = 250 + 65 * Math.sin(clock * 0.21), speed = Math.hypot(at.vx, at.vy), way = Math.atan2(at.vy, at.vx), long = 1 + Math.min(0.3, speed / 3200);
+    g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, wide, high); g.save(); g.translate(at.x, at.y);
+    for (i = 0; i < MANY; i++) { var a = i / MANY * TAU, r = big * (1 + rim[i] + 0.05 * Math.sin(2 * a + clock * 0.9) + 0.04 * Math.sin(3 * a - clock * 1.1) + 0.022 * Math.sin(5 * a + clock * 1.5)), x = r * Math.cos(a - way) * long, y = r * Math.sin(a - way) / long; p.push([x * Math.cos(way) - y * Math.sin(way), x * Math.sin(way) + y * Math.cos(way)]); }
+    g.beginPath(); for (i = 0; i <= MANY; i++) { var q = p[i % MANY], z = p[(i + 1) % MANY]; if (i) g.quadraticCurveTo(q[0], q[1], (q[0] + z[0]) / 2, (q[1] + z[1]) / 2); else g.moveTo((q[0] + z[0]) / 2, (q[1] + z[1]) / 2); } g.closePath();
+    var f = g.createRadialGradient(-big * 0.35, -big * 0.42, big * 0.06, 0, 0, big * 1.35); f.addColorStop(0, "hsl(" + tint + ",92%,83%)"); f.addColorStop(0.5, "hsl(" + tint + ",90%,63%)"); f.addColorStop(1, "hsl(" + (tint - 40) + ",88%,45%)");
+    g.shadowColor = "hsla(" + tint + ",95%,62%,0.8)"; g.shadowBlur = big * 0.36 * sharp; g.fillStyle = f; g.fill(); g.shadowBlur = 0; g.strokeStyle = "hsla(" + (tint - 30) + ",95%,87%,0.5)"; g.lineWidth = big * 0.018; g.stroke();
+    g.save(); g.rotate(-0.55); g.fillStyle = "rgba(255,255,255,0.5)"; g.beginPath(); g.ellipse(-big * 0.07, -big * 0.63, big * 0.19, big * 0.09, 0, 0, TAU); g.fill(); g.restore();
+    var shut = blink < 0 ? Math.abs((blink + 0.08) / 0.08) : 1, lx = eye.x * big * 0.09, ly = eye.y * big * 0.07; g.fillStyle = "#1c1038";
+    [-1, 1].forEach(function (side) { g.beginPath(); g.ellipse(side * big * 0.29 + lx, -big * 0.05 + ly, big * 0.1, big * 0.13 * Math.max(0.08, shut), 0, 0, TAU); g.fill(); if (shut > 0.5) { g.fillStyle = "#fff"; g.beginPath(); g.arc(side * big * 0.29 + lx * 1.3 - big * 0.03, -big * 0.1 + ly, big * 0.033, 0, TAU); g.fill(); g.fillStyle = "#1c1038"; } });
+    g.strokeStyle = "#1c1038"; g.lineCap = "round"; g.lineWidth = big * 0.045; g.beginPath(); g.moveTo(-big * 0.15 + lx, big * 0.22 + ly); g.quadraticCurveTo(lx, big * (0.29 + 0.22 * joy) + ly, big * 0.15 + lx, big * 0.22 + ly); if (joy > 0.3) { g.closePath(); g.fill(); } g.stroke(); g.restore();
+  }
+  function frame(now) { requestAnimationFrame(frame); var dt = Math.min(0.05, Math.max(0, now - before) / 1000), n; before = now; clock += dt; for (n = 0; n < 3; n++) live(dt / 3); show(); }
+  addEventListener("resize", fit); fit(); requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// The try-out: one minute a day, counted from the first touch, then only the card with the way to the full app.
+if (window.TRYING) (function () {
+  var NAME = "Living Blob", KEY = "blob-minute", FULL = "The full app opens with a passkey, which you get from the person who sent you this page.", FILE = "Living-Blob", MINUTE = 60;
+  var ua = navigator.userAgent, hands = navigator.maxTouchPoints > 1, iPhone = /iPhone|iPod/.test(ua), apple = iPhone || /iPad/.test(ua) || (/Macintosh/.test(ua) && hands);
+  var others = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|YaBrowser|GSA\//.test(ua), version = +(/Version\/(\d+)/.exec(ua) || [0, 0])[1], within = apple && !others && !version; // within another app, such as a chat
+  var SIGN = {
+    dots: '<circle cx="5" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="2.1" fill="currentColor" stroke="none"/>',
+    share: '<path d="M12 15V3.4M7.9 7.3 12 3.2l4.1 4.1M8.4 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.4"/>',
+    add: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="4.6"/><path d="M12 8v8M8 12h8"/>',
+    home: '<path d="M4 11.2 12 4l8 7.2V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19zM10 20.4v-5.2h4v5.2"/>'
+  };
+  var ADD = ["Scroll down and tap Add to Home Screen", "add"], END = ["Tap Add, then open it from your Home Screen", "home"];
+  var steps = !apple ? [] : within ? [["Copy the address of this page", "copy"], ["Open Safari and paste it there"], ["Tap Get the app in Safari"]] : iPhone && version >= 26 ? [["Tap the three dots beside the address", "dots"], ["Tap Share", "share"], ADD, END] : [["Tap the Share button", "share"], ADD, END];
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+  var pill = el("button", "try-pill"), clock = el("span", "try-clock"), secs = el("b"), sheet = el("div", "try-sheet"), card = el("div", "try-card"), title = el("h2"), x = el("button", "try-x", "×"), back = el("button", "try-back", "Keep playing");
+  pill.type = x.type = back.type = "button"; clock.setAttribute("aria-hidden", "true"); clock.appendChild(secs); pill.appendChild(clock); pill.appendChild(document.createTextNode("Get the app"));
+  sheet.hidden = true; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-labelledby", "try-title"); title.id = "try-title"; title.tabIndex = -1; title.style.outline = "none"; x.setAttribute("aria-label", "Close");
+  card.appendChild(title); card.appendChild(el("p", "", FULL));
+  if (steps.length) {
+    var list = el("ol"); steps.forEach(function (s) {
+      var li = el("li"); li.appendChild(el("span", "", s[0]));
+      if (s[1] === "copy") { var c = el("button", "try-copy", "Copy"); c.type = "button"; c.addEventListener("click", function () { navigator.clipboard.writeText(location.href.split("#")[0]).then(function () { c.textContent = "Copied"; }, function () { c.textContent = location.host; }); }); li.appendChild(c); }
+      else if (s[1]) { var v = el("span"); v.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SIGN[s[1]] + "</svg>"; li.appendChild(v.firstChild); }
+      list.appendChild(li);
+    }); card.appendChild(list);
+  } else {
+    var android = /Android/.test(ua), windows = /Windows/.test(ua), go = el("a", "try-go", android ? "Download for Android" : windows ? "Download for Windows" : "See all downloads"); go.href = android ? "../files/" + FILE + ".apk" : windows ? "../files/" + FILE + "-setup.exe" : "../"; if (android || windows) go.setAttribute("download", ""); card.appendChild(go);
+    if (android || windows) { var how = el("a", "try-more", "How to install it"); how.href = "../#install"; card.appendChild(how); }
+  }
+  card.appendChild(back); card.appendChild(x); sheet.appendChild(card);
+  [pill, sheet].forEach(function (e) { e.setAttribute("data-web", ""); document.body.appendChild(e); });
+
+  var left = MINUTE, begun = false, last = performance.now(), noted = 0, day = new Date().toDateString();
+  try { var was = JSON.parse(localStorage.getItem(KEY)); if (was && was.day === day) left = Math.max(0, Math.min(MINUTE, +was.left || 0)); } catch (e) {}
+  function show() { secs.textContent = Math.ceil(left); clock.style.setProperty("--try-left", left / MINUTE); }
+  function open(over) {
+    card.classList.toggle("try-over", over); title.textContent = over ? "Your minute is up" : "Get " + NAME;
+    if (sheet.hidden) { sheet.hidden = false; [].forEach.call(document.body.children, function (e) { if (e !== sheet) e.inert = true; }); if (document.activeElement) document.activeElement.blur(); title.focus(); }
+  }
+  function close() { if (left <= 0) return; sheet.hidden = true; [].forEach.call(document.body.children, function (e) { e.inert = false; }); if (location.hash === "#get") history.replaceState(null, "", location.pathname); }
+  pill.addEventListener("click", function () { open(left <= 0); }); x.addEventListener("click", close); back.addEventListener("click", close);
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); }); document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  document.addEventListener("pointerdown", function (e) { if (sheet.hidden && !pill.contains(e.target)) begun = true; }, true);
+  setInterval(function () {
+    var now = performance.now(), gone = Math.min(1, (now - last) / 1000); last = now;
+    if (!begun || document.hidden || !sheet.hidden) return;
+    left = Math.max(0, left - gone); show();
+    if (Math.ceil(left) !== noted) { noted = Math.ceil(left); try { localStorage.setItem(KEY, JSON.stringify({ day: day, left: noted })); } catch (e) {} }
+    if (!left) open(true);
+  }, 200);
+  function asked() { if (location.hash === "#get") open(left <= 0); }
+  addEventListener("hashchange", asked); show(); if (left <= 0) open(true); else asked();
+})();
+</script>
+<script>
+if (/^https?:$/.test(location.protocol) && navigator.serviceWorker) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+</script>
+</body>
+</html>

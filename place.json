@@ -1,0 +1,6 @@
+{
+  "servers": [
+    "wss://0.peerjs.com/peerjs?key=peerjs"
+  ],
+  "open": false
+}
