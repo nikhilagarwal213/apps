@@ -205,13 +205,30 @@ footer dd { margin: 0; font-family: Consolas, ui-monospace, monospace; overflow-
       <li><b>Open it from your Home Screen</b>Enter your passkey there. That is the full app.</li>
     </ol>
     <p class="note">In the browser you can play for a minute. The full apps open only from your Home Screen.</p>
+    <!-- cable -->
+    <details class="cable" id="cable"><summary>I want to use a computer and a cable</summary>
+    <p class="lead">An iPhone can't open these files by itself. They go onto it with a computer.</p>
+    <div class="files">
+      <a href="files/Living-Blob.ipa" download><img src="img/living-blob.svg" alt="" width="46" height="46"><span><b>Living Blob</b>for iPhone and iPad, 2.3 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <a href="files/Kaleido-Chime.ipa" download><img src="img/kaleido-chime.svg" alt="" width="46" height="46"><span><b>Kaleido Chime</b>for iPhone and iPad, 2.2 MB</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li><b>Prepare the computer</b>Download the app and <a href="https://sideloadly.io">Sideloadly</a>, the tool that puts it on your iPhone. On Windows it also needs iTunes and iCloud from Apple's website, not from the Microsoft Store.</li>
+      <li><b>Connect the iPhone</b>Use a cable, tap Trust, and drop the app file into Sideloadly.</li>
+      <li><b>Sign in and press Start</b>Sideloadly asks for an Apple account. It is made by someone else, so a second account just for this is the careful choice.</li>
+      <li><b>Trust the app</b>On the iPhone, open Settings, General, VPN &amp; Device Management. Tap the account and trust it.</li>
+      <li><b>Turn on Developer Mode</b>It is in Settings, Privacy &amp; Security. The iPhone restarts once.</li>
+    </ol>
+    <p class="note">For iOS 15 and newer. With a free Apple account the app works for 7 days, then repeat steps 2 and 3.</p>
+    </details>
+    <!-- /cable -->
   </div>
 </section>
 </main>
 
 <footer>
   <p>Version 1.2.0, made with Tauri.</p>
-  <details><summary>Check that a file arrived unchanged (SHA-256)</summary><dl><div><dt>Living-Blob-setup.exe</dt><dd>472872e008ea70eb76d480a3a404dae990adb2f7c4f682e7298b51cb8683e0cb</dd></div><div><dt>Living-Blob.apk</dt><dd>d1cbaef96b6453933906e295ec6df5cf99d3607d45905d2b71d15caefdf13afc</dd></div><div><dt>Kaleido-Chime-setup.exe</dt><dd>38fdf07ab9747ac192e8b9da09f79739dfed3895e2d7d0bea3d0e159d5e60948</dd></div><div><dt>Kaleido-Chime.apk</dt><dd>92d019763cc1c2c808ecf32238e5fe0184459577309a7c3fa61675efd62d82e1</dd></div></dl></details>
+  <details><summary>Check that a file arrived unchanged (SHA-256)</summary><dl><div><dt>Living-Blob-setup.exe</dt><dd>472872e008ea70eb76d480a3a404dae990adb2f7c4f682e7298b51cb8683e0cb</dd></div><div><dt>Living-Blob.apk</dt><dd>d1cbaef96b6453933906e295ec6df5cf99d3607d45905d2b71d15caefdf13afc</dd></div><div><dt>Living-Blob.ipa</dt><dd>a52c8aa302b99fa1d722256ed1cb847fa2b8488457e25d4deb129ca3f84aae89</dd></div><div><dt>Kaleido-Chime-setup.exe</dt><dd>38fdf07ab9747ac192e8b9da09f79739dfed3895e2d7d0bea3d0e159d5e60948</dd></div><div><dt>Kaleido-Chime.apk</dt><dd>92d019763cc1c2c808ecf32238e5fe0184459577309a7c3fa61675efd62d82e1</dd></div><div><dt>Kaleido-Chime.ipa</dt><dd>81c28339c04b039d4bffe4f614d951bbf16063ebf416dc8641dbaac4af72f2ba</dd></div></dl></details>
 </footer>
 
 <script>
@@ -221,7 +238,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 /* which device is this? */
 const ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const sys = apple ? "iphone" : /Android/.test(ua) ? "android" : "windows";
-const FILES = {"blob": {"windows": {"url": "files/Living-Blob-setup.exe", "size": "2.5 MB"}, "android": {"url": "files/Living-Blob.apk", "size": "19 MB"}, "iphone": {}}, "kaleido": {"windows": {"url": "files/Kaleido-Chime-setup.exe", "size": "2.3 MB"}, "android": {"url": "files/Kaleido-Chime.apk", "size": "19 MB"}, "iphone": {}}};
+const FILES = {"blob": {"windows": {"url": "files/Living-Blob-setup.exe", "size": "2.5 MB"}, "android": {"url": "files/Living-Blob.apk", "size": "19 MB"}, "iphone": {"url": "files/Living-Blob.ipa", "size": "2.3 MB"}}, "kaleido": {"windows": {"url": "files/Kaleido-Chime-setup.exe", "size": "2.3 MB"}, "android": {"url": "files/Kaleido-Chime.apk", "size": "19 MB"}, "iphone": {"url": "files/Kaleido-Chime.ipa", "size": "2.2 MB"}}};
 const pick = s => { for (const b of $$(".tabs button")) { const on = b.id === "t-" + s; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#p-" + b.id.slice(2)).hidden = !on; } };
 for (const a of $$(".get")) {
   const f = FILES[a.dataset.app][sys], small = $("small", a);
