@@ -1,0 +1,19 @@
+--- iPhone 17 Pro, iOS 26.5, 1206 x 2622, its window is 402x926 at 759,40
+     instead of "Enter your passkey": 
+FAIL opens on the lock screen
+PASS has the whole screen, without clock and battery
+FAIL the button stays above the on-screen keyboard  [at ? of 2174]
+     instead of ".*stand-in": 
+     instead of ".*stand-in": 
+FAIL a valid passkey opens the page
+FAIL now another device is turned away
+     
+     instead of "Use the microphone": 
+     instead of ".*hears a level of [1-9]": 
+FAIL microphone works after unlocking
+     
+FAIL turns with the phone
+     instead of "Enter your passkey": 
+FAIL opens its page again on iPhone 17 Pro after that was ended
+PASS still running
+PASS closing the app frees the passkey
